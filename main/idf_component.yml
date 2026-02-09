@@ -1,0 +1,6 @@
+dependencies:
+  esp-idf-lib/encoder: '*'
+  esp-idf-lib/esp_idf_lib_helpers: '*'
+  espressif/i2c_bus: '*'
+  tny-robotics/sh1106-esp-idf: ^1.0.0
+  

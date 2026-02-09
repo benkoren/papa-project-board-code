@@ -1,0 +1,24 @@
+idf_component_register(
+    SRCS
+        "configurator_definitions.c"
+        "core/config.c"
+        "core/ui/buzzer.c"
+        "core/ui/led_display.c"
+        "core/ui/manager.c"
+        "core/wifi.c"
+        "main.c"
+        "ui/input.c"
+        "ui/menu.c"
+        "ui/status.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        esp_wifi
+        esp_netif
+        esp_event
+        nvs_flash
+        esp_timer
+        driver
+        freertos
+        esp_lcd
+)

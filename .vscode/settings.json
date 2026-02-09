@@ -1,0 +1,11 @@
+{
+    "idf.currentSetup": "/home/papa/.espressif/v5.5.2/esp-idf/",
+    "idf.openOcdConfigs": [
+        "board/esp32c6-builtin.cfg"
+    ],
+    "idf.customExtraVars": {
+        "IDF_TARGET": "esp32c6"
+    },
+    "idf.flashType": "JTAG",
+    "idf.port": "/dev/ttyACM0"
+}
