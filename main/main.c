@@ -1,7 +1,9 @@
 #include "core/config.h"
+#include "core/servo.h"
 #include "core/ui/manager.h"
 #include "core/wifi.h"
 #include "esp_log.h"
+#include "gpio_config.h"
 #include "ui/menu.h"
 
 static const char *TAG = "main";
@@ -22,6 +24,8 @@ void app_main(void)
     //      - ui/menu.c: defines the menu structure and handlers
     //      - ui/status.c: renders the status screen
     ui_manager_init();
+
+    servo_set_angle(90, GPIO_SERVO_1);
 
     while (1) {
         // Main loop can be used for whatever you need to do for your project;

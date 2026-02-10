@@ -15,4 +15,10 @@
 #define GPIO_SW_2 GPIO_NUM_5
 #define GPIO_SW_3 GPIO_NUM_4
 
+#define GPIO_SERVO_1 GPIO_NUM_11
+#define GPIO_SERVO_2 GPIO_NUM_10
+
+#define GPIO_SENSOR_1 GPIO_NUM_20
+#define GPIO_SENSOR_2 GPIO_NUM_21
+
 #endif
