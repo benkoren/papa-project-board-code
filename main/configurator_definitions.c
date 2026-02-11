@@ -17,7 +17,7 @@ const config_var_t configurator_definitions[] = {
         .min_value = 0,
         .max_value = 1000,
         .step = 10,
-        .unit = "ms"
+        .unit = CONFIG_UNIT_MINUTES
     },
     {
         .name = CONFIG_VAR_EXAMPLE_INT_2,
@@ -26,7 +26,7 @@ const config_var_t configurator_definitions[] = {
         .min_value = 0,
         .max_value = 500,
         .step = 5,
-        .unit = "%"
+        .unit = CONFIG_UNIT_PERCENT
     },
     {0}  // sentinel
 };

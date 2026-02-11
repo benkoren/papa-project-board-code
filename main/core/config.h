@@ -11,6 +11,30 @@ typedef enum {
     CONFIG_TYPE_STRING,
 } config_type_t;
 
+typedef enum {
+    CONFIG_UNIT_HOURS,
+    CONFIG_UNIT_MINUTES,
+    CONFIG_UNIT_PERCENT,
+    CONFIG_UNIT_TEMPERATURE_F,
+    CONFIG_UNIT_COUNT
+} config_unit_t;
+
+// This is the safe, idiomatic way in modern C
+static const char * const config_unit_names[] = {
+    [CONFIG_UNIT_HOURS]   = "hrs",
+    [CONFIG_UNIT_MINUTES] = "mins",
+    [CONFIG_UNIT_PERCENT] = "%",
+    [CONFIG_UNIT_TEMPERATURE_F] = " °F",
+    // Keep this array in the same order as the enum
+};
+
+static inline const char *config_unit_to_string(config_unit_t unit) {
+    if (unit < 0 || unit >= CONFIG_UNIT_COUNT) {
+        return "???";
+    }
+    return config_unit_names[unit];
+}
+
 // Configuration variable metadata
 typedef struct {
     const char *name;           // Variable name (used as NVS key)
@@ -21,7 +45,7 @@ typedef struct {
     int32_t min_value;          // Minimum allowed value
     int32_t max_value;          // Maximum allowed value
     int32_t step;               // Increment/decrement step
-    const char *unit;           // Optional unit string (e.g., "ms", "%", "°C")
+    config_unit_t unit;         // Unit for display purposes (e.g. "hrs", "%", "°F")
     
     // For string types
     const char *default_str;    // Default string value

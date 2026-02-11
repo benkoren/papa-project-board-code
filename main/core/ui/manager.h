@@ -19,13 +19,21 @@ typedef struct {
 // Menu item handler function type
 typedef void (*menu_item_handler_t)(void);
 
+// Forward declare menu_config_t
+typedef struct menu_config_t menu_config_t;
+
 // Menu item configuration structure
 typedef struct menu_item_config {
     const char *label;
     menu_item_handler_t handler;
-    struct menu_item_config *submenu;
+    menu_config_t *submenu;  // Use typedef name, not struct tag
     const char *configurator;
 } menu_item_config_t;
+
+struct menu_config_t {
+    const char *title;  // Max 24 chars
+    const menu_item_config_t *items;
+};
 
 
 void ui_manager_init(void);

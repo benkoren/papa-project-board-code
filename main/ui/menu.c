@@ -9,19 +9,30 @@ static const char *TAG = "ui_menu";
 
 // -- Menu Definitions -- 
 
-const menu_item_config_t submenu_config[] = {
-    { .label = "Back", .submenu = main_menu_config },
+static const menu_item_config_t main_menu_items[] = {
+    { .label = "Back", .handler = ui_manager_menu_exit },
+    { .label = "Play Beep", .handler = ui_menu_play_beep },
+    { .label = "Play Double Beep", .handler = ui_menu_play_double_beep },
+    { .label = "Go to Submenu", .submenu = &submenu_config },
+    {0},  // sentinel
+};
+
+menu_config_t main_menu_config = {
+    .title = "Main Menu",
+    .items = main_menu_items
+};
+
+
+static const menu_item_config_t submenu_items[] = {
+    { .label = "Back", .submenu = &main_menu_config },
     { .label = "Config example int", .configurator = CONFIG_VAR_EXAMPLE_INT },
     { .label = "Config example int 2", .configurator = CONFIG_VAR_EXAMPLE_INT_2 },
     {0},  // sentinel
 };
 
-const menu_item_config_t main_menu_config[] = {
-    { .label = "Back", .handler = ui_manager_menu_exit },
-    { .label = "Play Beep", .handler = ui_menu_play_beep },
-    { .label = "Play Double Beep", .handler = ui_menu_play_double_beep },
-    { .label = "Go to Submenu", .submenu = submenu_config },
-    {0},  // sentinel
+menu_config_t submenu_config = {
+    .title = "Main Menu",
+    .items = submenu_items
 };
 
 

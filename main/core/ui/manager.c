@@ -33,7 +33,7 @@ static QueueHandle_t rotary_encoder_queue;
 static rotary_encoder_t rotary_encoder;
 
 
-static menu_item_config_t* current_menu = NULL;
+static menu_config_t* current_menu = NULL;
 static int current_menu_count = 0;
 static int selected_menu_item_index = 0;
 
@@ -120,16 +120,16 @@ static void ui_manager_gpio_task(void *arg)
 static const menu_item_config_t* ui_manager_get_selected_menu_item_config(void)
 {
     if (selected_menu_item_index < current_menu_count) {
-        return &current_menu[selected_menu_item_index];
+        return &current_menu->items[selected_menu_item_index];
     }
     return NULL;
 }
 
-static void ui_manager_select_menu_config(menu_item_config_t* menu)
+static void ui_manager_select_menu_config(menu_config_t* menu)
 {
     current_menu = menu;
     current_menu_count = 0;
-    while (menu[current_menu_count].label != NULL) {
+    while (menu->items[current_menu_count].label != NULL) {
         current_menu_count++;
     }
     selected_menu_item_index = 0;
@@ -147,7 +147,7 @@ static uint8_t ui_manager_is_in_configurator(void)
 
 void ui_manager_menu_enter(void)
 {
-    ui_manager_select_menu_config((menu_item_config_t*)main_menu_config);
+    ui_manager_select_menu_config(&main_menu_config);
     ESP_LOGI(TAG, "Entered menu mode");
 }
 
@@ -281,7 +281,7 @@ void ui_manager_rotary_encoder_press(void) {
             } else if (cfg->handler) {
                 cfg->handler();
             } else if (cfg->submenu) {
-                ui_manager_select_menu_config((menu_item_config_t*)cfg->submenu);
+                ui_manager_select_menu_config((menu_config_t*)cfg->submenu);
             }
         }
     }
@@ -314,7 +314,7 @@ static void ui_manager_render(void)
             var_meta = config_get_metadata(current_configurator_variable_name);
             current_value = configurator_temporary_value;
             if (var_meta) {
-                unit = var_meta->unit;
+                unit = config_unit_to_string(var_meta->unit);
                 min_val = var_meta->min_value;
                 max_val = var_meta->max_value;
             }
@@ -343,12 +343,12 @@ static void ui_manager_render(void)
         
     } else if (ui_manager_is_in_menu()) {
         // Render menu view
-        led_display_draw_string_on_line(0, "- Menu -", 0);
+        led_display_draw_string_on_line(0, current_menu->title, 0);
         for (int i = 0; i < (int)current_menu_count; ++i) {
             if (i == selected_menu_item_index) {
                 led_display_draw_char(0, ((i+1) * 10), '>');
             }
-            led_display_draw_string_on_line(i+1, current_menu[i].label, 10);
+            led_display_draw_string_on_line(i+1, current_menu->items[i].label, 10);
         }
     } else {
         // Render status view
