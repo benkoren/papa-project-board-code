@@ -25,7 +25,8 @@ void app_main(void)
     //      - ui/status.c: renders the status screen
     ui_manager_init();
 
-    servo_set_angle(90, GPIO_SERVO_1);
+    servo_init(GPIO_SERVO_1);
+    servo_set_motion_profile(GPIO_SERVO_1, 120.0f, 150.0f, 200.0f);
 
     while (1) {
         // Main loop can be used for whatever you need to do for your project;

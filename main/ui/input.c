@@ -19,14 +19,14 @@ void ui_input_sw_2_press(void)
 {
     buzzer_beep_async(BEEP_SHORT);
 
-    servo_set_angle(0, GPIO_SERVO_1);
+    servo_set_angle_smooth(0, GPIO_SERVO_1);
 }
 
 void ui_input_sw_3_press(void)
 {
     buzzer_beep_async(BEEP_DOUBLE);
 
-    servo_set_angle(180, GPIO_SERVO_1);
+    servo_set_angle_smooth(180, GPIO_SERVO_1);
 }
 
 void ui_input_rotenc_press(void)

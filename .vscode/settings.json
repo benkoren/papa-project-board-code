@@ -5,7 +5,7 @@
     ],
     "idf.customExtraVars": {
         "IDF_TARGET": "esp32c6",
-        "OPENOCD_USB_ADAPTER_LOCATION": "3-4.1"
+        "OPENOCD_USB_ADAPTER_LOCATION": "3-3.1"
     },
     "idf.flashType": "JTAG",
     "idf.port": "/dev/ttyACM0"
