@@ -7,6 +7,7 @@
 #include "freertos/semphr.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "soc/soc_caps.h"
 #include "servo.h"
 #include <stdio.h>
 #include <string.h>
@@ -21,8 +22,8 @@ static const char *TAG = "servo";
 #define SERVO_PWM_FREQ_HZ 50
 #define SERVO_PWM_RES_BITS 13
 
-// Max LEDC channels to map pins onto (ESP32 commonly has 8)
-#define SERVO_MAX_CHANNELS 8
+// Max LEDC channels supported by the active ESP32 target (6 on ESP32-C6)
+#define SERVO_MAX_CHANNELS SOC_LEDC_CHANNEL_NUM
 
 // Servo smooth movement parameters
 #define SERVO_SMOOTH_TASK_PRIORITY 5
@@ -41,11 +42,12 @@ static const char *TAG = "servo";
 #define SERVO_DEFAULT_ACCELERATION  360.0   // degrees/s²
 #define SERVO_DEFAULT_DECELERATION  540.0   // degrees/s² (higher for sharper stops)
 
-// Maximum number of servos we can track
-#define SERVO_MAX_SERVOS 8
+// Maximum number of servos we can track (bounded by hardware LEDC channels)
+#define SERVO_MAX_SERVOS SERVO_MAX_CHANNELS
 
-// Internal per-servo NVS persistence state (guarded by smooth_state_lock)
+// Internal per-servo hardware & NVS persistence state (guarded by smooth_state_lock)
 typedef struct {
+    ledc_channel_t channel;
     bool remember_position;
     char nvs_key[SERVO_NVS_KEY_MAX_LEN + 1];
     int32_t last_saved_angle_tenths;
@@ -65,11 +67,6 @@ static servo_memory_state_t memory_states[SERVO_MAX_SERVOS] = {0};
 static SemaphoreHandle_t smooth_state_lock = NULL;
 static TaskHandle_t smooth_task_handle = NULL;
 
-// Map a GPIO pin deterministically to a LEDC channel
-static inline ledc_channel_t channel_for_pin(int pin)
-{
-    return (ledc_channel_t)(pin % SERVO_MAX_CHANNELS);
-}
 
 // Constrain a value between min and max
 static inline float constrain(float value, float min, float max)
@@ -179,22 +176,37 @@ static bool servo_nvs_save_angle(const char *key, int32_t tenths)
     return true;
 }
 
-static void servo_build_nvs_key(int gpio_pin, const char *custom_key, char *out_key, size_t out_size)
+static bool servo_build_nvs_key(int gpio_pin, const char *custom_key, char *out_key, size_t out_size)
 {
     if (custom_key && custom_key[0] != '\0') {
         size_t len = strlen(custom_key);
         if (len > SERVO_NVS_KEY_MAX_LEN) {
-            ESP_LOGW(TAG, "Servo NVS key '%s' exceeds %d chars; truncating", custom_key, SERVO_NVS_KEY_MAX_LEN);
+            ESP_LOGE(TAG, "Servo NVS key '%s' exceeds %d-char NVS limit", custom_key, SERVO_NVS_KEY_MAX_LEN);
+            return false;
         }
         strncpy(out_key, custom_key, out_size - 1);
         out_key[out_size - 1] = '\0';
-    } else {
-        snprintf(out_key, out_size, "srv_gpio_%d", gpio_pin);
+        return true;
     }
+    int written = snprintf(out_key, out_size, "srv_gpio_%d", gpio_pin);
+    return written > 0 && (size_t)written < out_size;
+}
+
+// Check whether another initialized servo already uses this NVS key (caller holds smooth_state_lock)
+static bool servo_nvs_key_in_use(const char *key)
+{
+    for (int i = 0; i < SERVO_MAX_SERVOS; i++) {
+        if (smooth_states[i].is_initialized &&
+            memory_states[i].remember_position &&
+            strcmp(memory_states[i].nvs_key, key) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // Low-level LEDC PWM update without touching smooth state or NVS persistence
-static void servo_apply_pwm(float angle, int servo_gpio_pin)
+static void servo_apply_pwm(float angle, ledc_channel_t ch)
 {
     angle = constrain(angle, 0.0f, 180.0f);
 
@@ -204,8 +216,6 @@ static void servo_apply_pwm(float angle, int servo_gpio_pin)
 
     const int period_us = 1000000 / SERVO_PWM_FREQ_HZ; // e.g., 20000us
     const int max_duty = (1 << SERVO_PWM_RES_BITS) - 1;
-
-    ledc_channel_t ch = channel_for_pin(servo_gpio_pin);
 
     // duty proportional to pulse width over period
     uint32_t duty = (uint32_t)((uint64_t)pulse_us * max_duty / period_us);
@@ -234,23 +244,28 @@ servo_smooth_state_t* servo_get_state(int gpio_pin)
 
 void servo_set_angle(float angle, int servo_gpio_pin)
 {
-    angle = constrain(angle, 0.0f, 180.0f);
-    servo_apply_pwm(angle, servo_gpio_pin);
-
-    if (smooth_state_lock) {
-        xSemaphoreTake(smooth_state_lock, portMAX_DELAY);
-        int index = find_servo_index(servo_gpio_pin);
-        if (index >= 0) {
-            smooth_states[index].current_angle = angle;
-            smooth_states[index].target_angle = angle;
-            smooth_states[index].velocity = 0.0f;
-            if (memory_states[index].remember_position) {
-                memory_states[index].save_pending = true;
-                memory_states[index].settled_since_tick = xTaskGetTickCount();
-            }
-        }
-        xSemaphoreGive(smooth_state_lock);
+    if (!smooth_state_lock) {
+        ESP_LOGE(TAG, "Servo not initialized for GPIO %d", servo_gpio_pin);
+        return;
     }
+
+    angle = constrain(angle, 0.0f, 180.0f);
+
+    xSemaphoreTake(smooth_state_lock, portMAX_DELAY);
+    int index = find_servo_index(servo_gpio_pin);
+    if (index >= 0) {
+        servo_apply_pwm(angle, memory_states[index].channel);
+        smooth_states[index].current_angle = angle;
+        smooth_states[index].target_angle = angle;
+        smooth_states[index].velocity = 0.0f;
+        if (memory_states[index].remember_position) {
+            memory_states[index].save_pending = true;
+            memory_states[index].settled_since_tick = xTaskGetTickCount();
+        }
+    } else {
+        ESP_LOGE(TAG, "Servo not found for GPIO %d", servo_gpio_pin);
+    }
+    xSemaphoreGive(smooth_state_lock);
 }
 
 static void servo_smooth_task(void *arg)
@@ -280,7 +295,7 @@ static void servo_smooth_task(void *arg)
             if (fabs_inline(error) < 0.5f) {
                 if (state->current_angle != state->target_angle) {
                     state->current_angle = state->target_angle;
-                    servo_apply_pwm(state->current_angle, state->gpio_pin);
+                    servo_apply_pwm(state->current_angle, mem->channel);
                 }
                 state->velocity = 0.0f;
 
@@ -337,7 +352,7 @@ static void servo_smooth_task(void *arg)
             state->current_angle = constrain(state->current_angle, 0.0f, 180.0f);
             
             // Set the angle (we still hold the lock, which is okay for quick PWM update)
-            servo_apply_pwm(state->current_angle, state->gpio_pin);
+            servo_apply_pwm(state->current_angle, mem->channel);
         }
         
         xSemaphoreGive(smooth_state_lock);
@@ -423,7 +438,10 @@ void servo_init_with_config(int servo_gpio_pin, const servo_config_t *config)
     mem_init.remember_position = cfg.remember_position;
 
     if (cfg.remember_position) {
-        servo_build_nvs_key(servo_gpio_pin, cfg.nvs_key, mem_init.nvs_key, sizeof(mem_init.nvs_key));
+        if (!servo_build_nvs_key(servo_gpio_pin, cfg.nvs_key, mem_init.nvs_key, sizeof(mem_init.nvs_key))) {
+            ESP_LOGE(TAG, "Aborting servo init for GPIO %d due to invalid NVS key", servo_gpio_pin);
+            return;
+        }
         int32_t saved_tenths = 0;
         if (servo_nvs_load_angle(mem_init.nvs_key, &saved_tenths)) {
             initial_angle = saved_tenths / 10.0f;
@@ -452,15 +470,57 @@ void servo_init_with_config(int servo_gpio_pin, const servo_config_t *config)
         return;
     }
     
-    // Find a free slot
-    index = find_free_slot();
-    if (index < 0) {
-        ESP_LOGE(TAG, "No free slots available for GPIO %d", servo_gpio_pin);
+    // Reject duplicate NVS keys across initialized servos
+    if (cfg.remember_position && servo_nvs_key_in_use(mem_init.nvs_key)) {
+        ESP_LOGE(TAG, "Servo NVS key '%s' is already in use by another servo", mem_init.nvs_key);
         xSemaphoreGive(smooth_state_lock);
         return;
     }
-    
-    // Initialize the servo state
+
+    // Find a free slot (slot index maps 1:1 to a free hardware LEDC channel)
+    index = find_free_slot();
+    if (index < 0) {
+        ESP_LOGE(TAG, "No free LEDC channels available for GPIO %d (max %d)", servo_gpio_pin, SERVO_MAX_SERVOS);
+        xSemaphoreGive(smooth_state_lock);
+        return;
+    }
+
+    ledc_channel_t ch = (ledc_channel_t)index;
+    mem_init.channel = ch;
+
+    // Configure timer (idempotent if same config used)
+    ledc_timer_config_t timer_conf = {
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .timer_num = LEDC_TIMER_0,
+        .duty_resolution = SERVO_PWM_RES_BITS,
+        .freq_hz = SERVO_PWM_FREQ_HZ,
+        .clk_cfg = LEDC_AUTO_CLK,
+    };
+    esp_err_t err = ledc_timer_config(&timer_conf);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "ledc_timer_config failed for GPIO %d: %s", servo_gpio_pin, esp_err_to_name(err));
+        xSemaphoreGive(smooth_state_lock);
+        return;
+    }
+
+    // Configure channel for this GPIO
+    ledc_channel_config_t ch_conf = {
+        .gpio_num = servo_gpio_pin,
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .channel = ch,
+        .intr_type = LEDC_INTR_DISABLE,
+        .timer_sel = LEDC_TIMER_0,
+        .duty = 0,
+        .hpoint = 0,
+    };
+    err = ledc_channel_config(&ch_conf);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "ledc_channel_config failed for GPIO %d (ch %d): %s", servo_gpio_pin, ch, esp_err_to_name(err));
+        xSemaphoreGive(smooth_state_lock);
+        return;
+    }
+
+    // Initialize the servo state now that LEDC setup succeeded
     smooth_states[index] = (servo_smooth_state_t){
         .current_angle = initial_angle,
         .target_angle = initial_angle,
@@ -473,36 +533,14 @@ void servo_init_with_config(int servo_gpio_pin, const servo_config_t *config)
         .deceleration = SERVO_DEFAULT_DECELERATION,
     };
     memory_states[index] = mem_init;
-    
-    xSemaphoreGive(smooth_state_lock);
-    
-    // Configure timer (idempotent if same config used)
-    ledc_timer_config_t timer_conf = {
-        .speed_mode = LEDC_LOW_SPEED_MODE,
-        .timer_num = LEDC_TIMER_0,
-        .duty_resolution = SERVO_PWM_RES_BITS,
-        .freq_hz = SERVO_PWM_FREQ_HZ,
-        .clk_cfg = LEDC_AUTO_CLK,
-    };
-    ledc_timer_config(&timer_conf);
 
-    // Configure channel for this GPIO
-    ledc_channel_t ch = channel_for_pin(servo_gpio_pin);
-    ledc_channel_config_t ch_conf = {
-        .gpio_num = servo_gpio_pin,
-        .speed_mode = LEDC_LOW_SPEED_MODE,
-        .channel = ch,
-        .intr_type = LEDC_INTR_DISABLE,
-        .timer_sel = LEDC_TIMER_0,
-        .duty = 0,
-        .hpoint = 0,
-    };
-    
-    ledc_channel_config(&ch_conf);
+    servo_apply_pwm(initial_angle, ch);
+
+    xSemaphoreGive(smooth_state_lock);
 
     // Create the smooth task only once (it will handle all servos)
     if (!smooth_task_handle) {
-        xTaskCreatePinnedToCore(
+        BaseType_t ret = xTaskCreatePinnedToCore(
             servo_smooth_task,
             "servo_smooth_task",
             SERVO_SMOOTH_STACK_SIZE,
@@ -511,9 +549,10 @@ void servo_init_with_config(int servo_gpio_pin, const servo_config_t *config)
             &smooth_task_handle,
             0  // Core 0
         );
+        if (ret != pdPASS) {
+            ESP_LOGE(TAG, "Failed to create servo_smooth_task");
+        }
     }
-
-    servo_apply_pwm(initial_angle, servo_gpio_pin);
     
     ESP_LOGI(TAG, "Servo initialized on GPIO %d (angle=%.1f, memory=%s)",
              servo_gpio_pin, initial_angle, cfg.remember_position ? "on" : "off");
