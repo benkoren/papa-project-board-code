@@ -3,6 +3,7 @@ idf_component_register(
         "configurator_definitions.c"
         "core/config.c"
         "core/servo.c"
+        "core/util.c"
         "core/ui/buzzer.c"
         "core/ui/led_display.c"
         "core/ui/manager.c"

@@ -2,6 +2,7 @@
 #include "core/ui/buzzer.h"
 #include "core/ui/led_display.h"
 #include "core/ui/manager.h"
+#include "core/util.h"
 #include "driver/gpio.h"
 #include "encoder.h"
 #include "esp_log.h"
@@ -25,6 +26,8 @@ static const char *TAG = "ui_manager";
 
 #define DISPLAY_TASK_PRIORITY 5
 #define DISPLAY_UPDATE_RATE_MS 100
+
+#define MS_IN_HOUR (3600ULL * 1000ULL)
 
 
 static QueueHandle_t gpio_evt_queue = NULL;
@@ -336,44 +339,52 @@ static void ui_manager_render(void)
     led_display_clear_buffer();
 
     if (ui_manager_is_in_configurator()) {
-        // Determine which system we're using
         const config_var_t *var_meta = NULL;
         int32_t current_value = 0;
+        char current_value_str[16] = {0};
         const char *unit = NULL;
         int32_t min_val = 0;
         int32_t max_val = 0;
-        
-        if (current_configurator_variable_name) {
-            // New config system
-            var_meta = config_get_metadata(current_configurator_variable_name);
-            current_value = configurator_temporary_value;
-            if (var_meta) {
-                unit = config_unit_to_string(var_meta->unit);
-                min_val = var_meta->min_value;
-                max_val = var_meta->max_value;
-            }
+
+        if (!current_configurator_variable_name) {
+            ESP_LOGE(TAG, "Inconsistent state: in configurator but variable name is NULL");
+            return;
         }
-        
-        led_display_draw_string_on_line(0, "- Configure -", 0);
+
+        var_meta = config_get_metadata(current_configurator_variable_name);
+        if (!var_meta) {
+            ESP_LOGE(TAG, "Failed to get metadata for current configurator variable '%s'", current_configurator_variable_name);
+            return;
+        }
 
         char name_str[32];
         snprintf(name_str, sizeof(name_str), "%s:", var_meta->name);
-        led_display_draw_string_on_line(2, name_str, 0);
-        
-        // Format and display the value with unit
+
+        current_value = configurator_temporary_value;
+        min_val = var_meta->min_value;
+        max_val = var_meta->max_value;
+
         char value_str[32];
-        if (unit) {
-            snprintf(value_str, sizeof(value_str), "%ld %s", current_value, unit);
+        if (var_meta->type == CONFIG_TYPE_INT32 &&
+            var_meta->unit == CONFIG_UNIT_HOURS &&
+            var_meta->hours_display == CONFIG_HOURS_DISPLAY_DURATION &&
+            current_value >= 0) {
+            ms_to_duration((uint64_t)current_value * MS_IN_HOUR, current_value_str, sizeof(current_value_str));
+            snprintf(value_str, sizeof(value_str), "%s", current_value_str);
         } else {
-            snprintf(value_str, sizeof(value_str), "%ld", current_value);
+            unit = config_unit_to_string(var_meta->unit);
+            snprintf(value_str, sizeof(value_str), "%ld %s", current_value, unit);
         }
-        
+
+        led_display_draw_string_on_line(0, "- Configure -", 0);
+        led_display_draw_string_on_line(2, name_str, 0);
         led_display_draw_string_on_line(3, value_str, 10);
-        
-        // Show range info
-        char range_str[32];
-        snprintf(range_str, sizeof(range_str), "(%ld-%ld)", min_val, max_val);
-        led_display_draw_string_on_line(4, range_str, 10);
+
+        if (max_val > 0) {
+            char range_str[32];
+            snprintf(range_str, sizeof(range_str), "(%ld-%ld)", min_val, max_val);
+            led_display_draw_string_on_line(4, range_str, 10);
+        }
         
     } else if (ui_manager_is_in_menu()) {
         // Render menu view
