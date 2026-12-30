@@ -16,7 +16,7 @@ static const menu_item_config_t main_menu_items[] = {
     { .label = "Back", .handler = ui_manager_menu_exit },
     { .label = "Play Beep", .handler = ui_menu_play_beep },
     { .label = "Play Double Beep", .handler = ui_menu_play_double_beep },
-    { .label = "Go to Submenu", .submenu = &submenu_config },
+    { .label = "Settings", .submenu = &submenu_config },
     {0},  // sentinel
 };
 
@@ -35,7 +35,7 @@ static const menu_item_config_t submenu_items[] = {
 };
 
 menu_config_t submenu_config = {
-    .title = "Main Menu",
+    .title = "Settings",
     .items = submenu_items
 };
 

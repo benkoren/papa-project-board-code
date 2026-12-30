@@ -3,7 +3,7 @@
 
 // Example configuration values, along with their configurator details.
 // Simply add new entries to the config_vars array below, and they will
-// be automatically registered when ui_menu_init() is called.
+// be automatically registered when config_init() is called.
 //
 // We use the #define constants from the header file for the variable
 // .name fields so that we can reference them elsewhere without hardcoding

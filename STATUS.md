@@ -8,8 +8,8 @@ Merge PRs in numerical order (1 through 9). Each branch is stacked on the previo
 
 | # | Chunk | Branch | Status |
 |---|-------|--------|--------|
-| 1 | VS Code / ESP-IDF developer setup and toolchain pinning | `housekeeping/1-vscode-and-toolchain` | In review (this PR) |
-| 2 | Repository, examples, and documentation cleanup | `housekeeping/2-repo-examples-docs` | Planned |
+| 1 | VS Code / ESP-IDF developer setup and toolchain pinning | `housekeeping/1-vscode-and-toolchain` | In review (earlier in stack) |
+| 2 | Repository, examples, and documentation cleanup | `housekeeping/2-repo-examples-docs` | In review (this PR) |
 | 3 | Servo channel allocation and error handling | `housekeeping/3-servo-channels-errors` | Planned |
 | 4 | Configuration saving, NVS, and flash wear | `housekeeping/4-config-nvs-flash` | Planned |
 | 5 | Concurrency, task settings, and error checks | `housekeeping/5-concurrency-tasks` | Planned |
