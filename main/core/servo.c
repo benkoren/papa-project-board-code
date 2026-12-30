@@ -8,7 +8,7 @@
 #include "core/nvs_storage.h"
 #include "nvs.h"
 #include "soc/soc_caps.h"
-#include "servo.h"
+#include "core/servo.h"
 #include <stdio.h>
 #include <string.h>
 

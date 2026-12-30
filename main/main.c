@@ -1,13 +1,11 @@
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "core/config.h"
 #include "core/nvs_storage.h"
 #include "core/servo.h"
 #include "core/ui/manager.h"
 #include "core/wifi.h"
-#include "esp_log.h"
 #include "gpio_config.h"
-#include "ui/menu.h"
-
-static const char *TAG = "main";
 
 #define MAIN_LOOP_UPDATE_MS 100
 

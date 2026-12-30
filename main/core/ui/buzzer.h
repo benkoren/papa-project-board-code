@@ -1,12 +1,7 @@
-#ifndef BUZZER_H
-#define BUZZER_H
+#ifndef CORE_UI_BUZZER_H
+#define CORE_UI_BUZZER_H
 
-#include "esp_err.h"
-#include "driver/ledc.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/queue.h"
-#include "freertos/task.h"
-
+#include <stdbool.h>
 
 typedef enum {
     BEEP_SHORT   = 0,   // ~120 ms
@@ -18,4 +13,4 @@ typedef enum {
 void buzzer_init(void);
 bool buzzer_beep_async(beep_type_t type);
 
-#endif
+#endif // CORE_UI_BUZZER_H

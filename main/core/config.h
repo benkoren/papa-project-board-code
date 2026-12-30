@@ -3,7 +3,8 @@
 #define CONFIG_H
 
 #include <stdbool.h>
-#include <stdio.h>
+#include <stddef.h>
+#include <stdint.h>
 
 // Configuration value types
 typedef enum {

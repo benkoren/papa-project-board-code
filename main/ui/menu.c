@@ -7,6 +7,9 @@
 
 static const char *TAG = "ui_menu";
 
+static menu_config_t submenu_config;
+static void ui_menu_play_beep(void);
+static void ui_menu_play_double_beep(void);
 static void ui_menu_example_int_saved(void);
 
 
@@ -34,7 +37,7 @@ static const menu_item_config_t submenu_items[] = {
     {0},  // sentinel
 };
 
-menu_config_t submenu_config = {
+static menu_config_t submenu_config = {
     .title = "Settings",
     .items = submenu_items
 };
@@ -42,14 +45,14 @@ menu_config_t submenu_config = {
 
 // -- Menu Item Handlers --
 
-void ui_menu_play_beep(void)
+static void ui_menu_play_beep(void)
 {
     buzzer_beep_async(BEEP_SHORT);
 
     ui_manager_menu_exit();
 }
 
-void ui_menu_play_double_beep(void)
+static void ui_menu_play_double_beep(void)
 {
     buzzer_beep_async(BEEP_DOUBLE);
 
