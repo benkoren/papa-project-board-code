@@ -5,8 +5,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
+#include "core/nvs_storage.h"
 #include "nvs.h"
-#include "nvs_flash.h"
 #include "soc/soc_caps.h"
 #include "servo.h"
 #include <stdio.h>
@@ -114,19 +114,11 @@ static int find_free_slot(void)
 // Open the dedicated servo NVS namespace, initializing NVS flash first if needed
 static esp_err_t servo_nvs_open(nvs_handle_t *out_handle)
 {
-    esp_err_t err = nvs_open(SERVO_NVS_NAMESPACE, NVS_READWRITE, out_handle);
-    if (err == ESP_ERR_NVS_NOT_INITIALIZED) {
-        esp_err_t init_err = nvs_flash_init();
-        if (init_err == ESP_ERR_NVS_NO_FREE_PAGES || init_err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-            ESP_ERROR_CHECK(nvs_flash_erase());
-            init_err = nvs_flash_init();
-        }
-        if (init_err != ESP_OK) {
-            return init_err;
-        }
-        err = nvs_open(SERVO_NVS_NAMESPACE, NVS_READWRITE, out_handle);
+    esp_err_t err = nvs_storage_init();
+    if (err != ESP_OK) {
+        return err;
     }
-    return err;
+    return nvs_open(SERVO_NVS_NAMESPACE, NVS_READWRITE, out_handle);
 }
 
 static bool servo_nvs_load_angle(const char *key, int32_t *out_tenths)

@@ -1,5 +1,6 @@
 #include "configurator_definitions.h"
 #include "core/config.h"
+#include "core/nvs_storage.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
 #include "nvs.h"
@@ -19,13 +20,8 @@ static bool nvs_initialized = false;
 
 void config_init(void)
 {
-    // Initialize NVS
-    esp_err_t err = nvs_flash_init();
-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        // NVS partition was truncated and needs to be erased
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        err = nvs_flash_init();
-    }
+    // Ensure NVS flash is initialized
+    esp_err_t err = nvs_storage_init();
     ESP_ERROR_CHECK(err);
 
     // Open NVS namespace
@@ -125,9 +121,7 @@ int32_t config_get_int(const char *name)
     esp_err_t err = nvs_get_i32(config_nvs_handle, name, &value);
     
     if (err == ESP_ERR_NVS_NOT_FOUND) {
-        // Not found in NVS, return default and save it
-        ESP_LOGI(TAG, "Variable '%s' not found in NVS, using default: %ld", name, var->default_int);
-        config_set_int(name, var->default_int);
+        // Return default without eagerly writing to flash
         return var->default_int;
     } else if (err != ESP_OK) {
         ESP_LOGE(TAG, "Error reading '%s' from NVS: %s", name, esp_err_to_name(err));
@@ -170,7 +164,12 @@ bool config_set_int(const char *name, int32_t value)
         return true;
     }
 
-    // Persistent (NVS) path
+    // Persistent (NVS) path: skip flash write when value is unchanged
+    int32_t existing = 0;
+    if (nvs_get_i32(config_nvs_handle, name, &existing) == ESP_OK && existing == value) {
+        return true;
+    }
+
     esp_err_t err = nvs_set_i32(config_nvs_handle, name, value);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Error writing '%s' to NVS: %s", name, esp_err_to_name(err));
@@ -227,11 +226,10 @@ bool config_get_str(const char *name, char *buffer, size_t buffer_size)
     esp_err_t err = nvs_get_str(config_nvs_handle, name, buffer, &length);
     
     if (err == ESP_ERR_NVS_NOT_FOUND) {
-        // Not found in NVS, use default
+        // Return default without eagerly writing to flash
         if (var->default_str) {
             strncpy(buffer, var->default_str, buffer_size - 1);
             buffer[buffer_size - 1] = '\0';
-            config_set_str(name, var->default_str);
         } else {
             buffer[0] = '\0';
         }
@@ -248,6 +246,10 @@ bool config_set_str(const char *name, const char *value)
 {
     if (!nvs_initialized) {
         ESP_LOGE(TAG, "Config system not initialized");
+        return false;
+    }
+    if (!value) {
+        ESP_LOGE(TAG, "Cannot set NULL string for '%s'", name ? name : "NULL");
         return false;
     }
 
@@ -274,14 +276,31 @@ bool config_set_str(const char *name, const char *value)
         return true;
     }
 
-    // Persistent (NVS) path
-    // Check length
-    size_t len = strlen(value);
-    if (len > var->max_length) {
-        ESP_LOGW(TAG, "String too long for '%s', truncating", name);
+    // Persistent (NVS) path: enforce max_length (buffer size including NUL) consistently
+    char truncated_buf[128];
+    const char *to_store = value;
+    if (var->max_length > 0) {
+        size_t limit = var->max_length;
+        if (limit > sizeof(truncated_buf)) {
+            limit = sizeof(truncated_buf);
+        }
+        if (strlen(value) >= limit) {
+            ESP_LOGW(TAG, "String too long for '%s', truncating to %u chars", name, (unsigned)(limit - 1));
+            strncpy(truncated_buf, value, limit - 1);
+            truncated_buf[limit - 1] = '\0';
+            to_store = truncated_buf;
+        }
     }
 
-    esp_err_t err = nvs_set_str(config_nvs_handle, name, value);
+    // Skip flash write when value is unchanged
+    char existing_buf[128];
+    size_t existing_len = sizeof(existing_buf);
+    if (nvs_get_str(config_nvs_handle, name, existing_buf, &existing_len) == ESP_OK &&
+        strcmp(existing_buf, to_store) == 0) {
+        return true;
+    }
+
+    esp_err_t err = nvs_set_str(config_nvs_handle, name, to_store);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Error writing '%s' to NVS: %s", name, esp_err_to_name(err));
         return false;

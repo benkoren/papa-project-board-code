@@ -1,4 +1,5 @@
 #include "core/config.h"
+#include "core/nvs_storage.h"
 #include "core/servo.h"
 #include "core/ui/manager.h"
 #include "core/wifi.h"
@@ -15,6 +16,8 @@ void app_main(void)
 {   
     // Initialize WiFi. Be sure to run 'idf.py menuconfig' to set SSID/password.
     // wifi_init(NULL);
+
+    ESP_ERROR_CHECK(nvs_storage_init());
 
     config_init();
 
