@@ -1,17 +1,16 @@
+#include "core/ui/led_display.h"
 #include "driver/i2c_master.h"
 #include "driver/i2c_types.h"
+#include "esp_err.h"
+#include "esp_heap_caps.h"
 #include "esp_lcd_io_i2c.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_sh1106.h"
-#include "esp_err.h"
 #include "esp_log.h"
-#include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
-#include "i2c_bus.h"
-#include "led_display.h"
-#include "string.h"
-#include "stdio.h"
+#include <stdio.h>
+#include <string.h>
 
 static const char *TAG = "led_display";
 
@@ -164,12 +163,8 @@ static void draw_string(uint8_t *buf, int x, int y, const char *s)
 
 void led_display_draw_string_on_line(int line_index, const char *s, int x)
 {
-    int y = line_index * LINE_HEIGHT;
-
-    while (*s && x < SH1106_WIDTH) {
-        draw_char(s_buffer, x, y, *s++);
-        x += (FONT_WIDTH + 1);
-    }
+    if (!s) return;
+    draw_string(s_buffer, x, line_index * LINE_HEIGHT, s);
 }
 
 void led_display_draw_char(int x, int y, char c)
@@ -253,7 +248,7 @@ esp_err_t led_display_clear(void)
     return esp_lcd_panel_draw_bitmap(s_panel, 0, 0, SH1106_WIDTH, SH1106_HEIGHT, s_buffer);
 }
 
-void led_display_update()
+void led_display_update(void)
 {
     if (!s_panel || !s_buffer) return;
 

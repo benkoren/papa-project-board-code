@@ -15,7 +15,8 @@
 #include "ui/input.h"
 #include "ui/menu.h"
 #include "ui/status.h"
-#include "stdio.h"
+#include <stdio.h>
+#include <string.h>
 
 
 static const char *TAG = "ui_manager";
@@ -220,42 +221,12 @@ void ui_manager_configurator_exit(void)
     }
 }
 
-static void ui_manager_configurator_increment(void)
+static void ui_manager_configurator_adjust(int32_t direction)
 {
-    // Handle new config variable system
     if (!current_configurator_variable_name) {
-        ESP_LOGW(TAG, "Attempting to increment config value without active configurator");
+        ESP_LOGW(TAG, "Attempting to adjust config value without active configurator");
         return;
     }
-
-
-    const config_var_t *var = config_get_metadata(current_configurator_variable_name);
-    
-    if (!var) {
-        ESP_LOGE(TAG, "Failed to get metadata for config variable '%s'", current_configurator_variable_name);
-        return;
-    }
-
-
-    int32_t new_value = configurator_temporary_value + var->step;
-
-    if (new_value <= var->max_value) {
-        configurator_temporary_value = new_value;
-    } else {
-        configurator_temporary_value = var->max_value;
-    }
-    
-    ESP_LOGI(TAG, "Config '%s' value: %ld", current_configurator_variable_name, configurator_temporary_value);
-}
-
-static void ui_manager_configurator_decrement(void)
-{
-    // Handle new config variable system
-    if (!current_configurator_variable_name) {
-        ESP_LOGW(TAG, "Attempting to decrement config value without active configurator");
-        return;
-    }
-
 
     const config_var_t *var = config_get_metadata(current_configurator_variable_name);
     if (!var) {
@@ -263,13 +234,14 @@ static void ui_manager_configurator_decrement(void)
         return;
     }
 
-
-    int32_t new_value = configurator_temporary_value - var->step;
-    if (new_value >= var->min_value) {
-        configurator_temporary_value = new_value;
-    } else {
-        configurator_temporary_value = var->min_value;
+    int32_t new_value = configurator_temporary_value + (direction * var->step);
+    if (new_value > var->max_value) {
+        new_value = var->max_value;
+    } else if (new_value < var->min_value) {
+        new_value = var->min_value;
     }
+    configurator_temporary_value = new_value;
+
     ESP_LOGI(TAG, "Config '%s' value: %ld", current_configurator_variable_name, configurator_temporary_value);
 }
 
@@ -364,7 +336,7 @@ void ui_manager_rotary_encoder_press(void) {
 void ui_manager_rotary_encoder_rotate(int diff) {
     if (ui_state_lock) xSemaphoreTake(ui_state_lock, portMAX_DELAY);
     if (ui_manager_is_in_configurator()) {
-        if (diff > 0) ui_manager_configurator_decrement(); else ui_manager_configurator_increment();
+        ui_manager_configurator_adjust(diff > 0 ? -1 : 1);
     } else if (ui_manager_is_in_menu()) {
         if (diff > 0) ui_manager_menu_down(); else ui_manager_menu_up();
     }
@@ -384,7 +356,7 @@ static void ui_manager_render(void)
     if (ui_manager_is_in_configurator()) {
         const config_var_t *var_meta = NULL;
         int32_t current_value = 0;
-        char current_value_str[16] = {0};
+        char current_value_str[32] = {0};
         const char *unit = NULL;
         int32_t min_val = 0;
         int32_t max_val = 0;
@@ -413,8 +385,8 @@ static void ui_manager_render(void)
         if (var_meta->type == CONFIG_TYPE_INT32 &&
             var_meta->unit == CONFIG_UNIT_HOURS &&
             var_meta->hours_display == CONFIG_HOURS_DISPLAY_DURATION &&
-            current_value >= 0) {
-            ms_to_duration((uint64_t)current_value * MS_IN_HOUR, current_value_str, sizeof(current_value_str));
+            current_value >= 0 &&
+            ms_to_duration((uint64_t)current_value * MS_IN_HOUR, current_value_str, sizeof(current_value_str)) != NULL) {
             snprintf(value_str, sizeof(value_str), "%s", current_value_str);
         } else {
             unit = config_unit_to_string(var_meta->unit);

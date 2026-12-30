@@ -3,5 +3,4 @@ dependencies:
     version: "~5.5.2"
   esp-idf-lib/encoder: "^1.1.0"
   esp-idf-lib/esp_idf_lib_helpers: "^1.1.1"
-  espressif/i2c_bus: "^1.5.0"
   tny-robotics/sh1106-esp-idf: "^1.0.0"

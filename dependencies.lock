@@ -35,30 +35,6 @@ dependencies:
     - esp32s2
     - esp32s3
     version: 1.4.0
-  espressif/cmake_utilities:
-    component_hash: afc935d5a93cda71ce3223b817de128d07484439d585e6fe613bde820e17f36a
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=4.1'
-    source:
-      registry_url: https://components.espressif.com
-      type: service
-    version: 1.4.1
-  espressif/i2c_bus:
-    component_hash: 4e990dc11734316186b489b362c61d41f23f79d58bc169795cec215e528cba14
-    dependencies:
-    - name: espressif/cmake_utilities
-      registry_url: https://components.espressif.com
-      require: private
-      version: '*'
-    - name: idf
-      require: private
-      version: '>=4.0'
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    version: 1.5.0
   idf:
     source:
       type: idf
@@ -73,9 +49,8 @@ dependencies:
 direct_dependencies:
 - esp-idf-lib/encoder
 - esp-idf-lib/esp_idf_lib_helpers
-- espressif/i2c_bus
 - idf
 - tny-robotics/sh1106-esp-idf
-manifest_hash: b60d04133d78ca4a402522ff0b7c39dc325b12fabcc3ff353eb27777582efa74
+manifest_hash: b5496b8fcb65c2fa306be24ce78191a90538af795266cef0cb37cbbdaa90f119
 target: esp32c6
 version: 2.0.0
