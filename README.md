@@ -11,8 +11,82 @@ My intent was to write the code to be as self-documenting as possible, so diving
  - `/ui/input.c`: Contains input handlers - these functions are fired when the user provides input, namely via the rotary encoder switch (SW1) and the two momentary press buttons (SW2 & SW3).
  - `/ui/menu.c`: Defines the menu structure and corresponding handlers. The menu is rendered to the OLED, and navigated via the rotary encoder.
  - `/ui/status.c`: Controls the display of the status screen, which is the default view shown on the OLED. Pressing the rotary encoder switch enters the user into Menu Mode.
- - `/.vscode`: This folder contains my personal settings; you'll need to remove/update it when you clone the template and adapt for your own purposes. Delete the folder, and then in VSCode, press Control+Shift+P and then run "ESP-IDF: Add VS Code configuration folder".
+ - `/.vscode`: Portable shared VS Code settings for ESP-IDF v5.5.2 and `esp32c6` with JTAG flashing and debugging enabled. Machine-specific paths (such as `idf.currentSetup`) belong in VS Code User settings, not in this folder.
 
 Much information is provided via the ESP-IDF Monitor tool, so fire that up while you use the device to gain a better understanding of what events are being fired when.
 
 Take a look at the video linked in the main board repository for a demonstration of the user interface in action.
+
+## Fresh laptop setup (Linux)
+
+This project targets **ESP-IDF v5.5.2** on the **ESP32-C6-DevKitC-1-N8** using local VS Code and JTAG/OpenOCD flashing and debugging.
+
+### 1. Install Linux prerequisites and permissions
+
+Install the ESP-IDF system packages (Ubuntu/Debian example):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git wget flex bison gperf python3 python3-pip python3-venv cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0
+```
+
+Add your user to the `dialout` group so you can access `/dev/ttyACM*` without root, then **log out and back in**:
+
+```bash
+sudo usermod -a -G dialout "$USER"
+```
+
+Install Espressif's OpenOCD udev rules so OpenOCD can claim the ESP32-C6 built-in USB-Serial-JTAG interface without `LIBUSB_ERROR_ACCESS`:
+
+```bash
+sudo wget -O /etc/udev/rules.d/60-openocd.rules https://raw.githubusercontent.com/espressif/openocd-esp32/master/contrib/60-openocd.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+```
+
+### 2. Install VS Code extensions and ESP-IDF v5.5.2
+
+1. Open this repository in VS Code and accept the recommended extensions (`espressif.esp-idf-extension` and `ms-vscode.cpptools`).
+2. Press `F1`, run **ESP-IDF: Open ESP-IDF Installation Manager**, and install **ESP-IDF v5.5.2** with **esp32c6** tools.
+3. Press `F1`, run **ESP-IDF: Select Current ESP-IDF Version**, and choose your **v5.5.2** setup (save it to **Global / User** scope so no local paths are written into `.vscode/settings.json`).
+4. Run **ESP-IDF: Doctor Command** to verify the installation.
+
+### 3. Build, flash (JTAG), monitor, and debug
+
+Plug a data-capable USB cable into the ESP32-C6-DevKitC-1 **USB** port (the native USB-Serial-JTAG connector, not UART). Verify the port appears:
+
+```bash
+ls -l /dev/serial/by-id/ /dev/ttyACM*
+```
+
+In VS Code:
+- **Select port:** Press `F1` -> **ESP-IDF: Select Port to Use** (or leave `"idf.port": "detect"` in `.vscode/settings.json`).
+- **Build:** Click the Build icon in the status bar (or run `idf.py build` in an ESP-IDF terminal). The first build generates `build/compile_commands.json` so C/C++ IntelliSense resolves all ESP-IDF headers.
+- **Flash over JTAG:** Click the Flash icon (shared settings default to `"idf.flashType": "JTAG"` with `board/esp32c6-builtin.cfg`).
+- **Monitor:** Click the Monitor icon, or run from an ESP-IDF terminal (exit with `Ctrl+]`):
+
+```bash
+idf.py -p /dev/ttyACM0 monitor
+```
+
+- **Debug:** Start OpenOCD from the status bar (or **ESP-IDF: OpenOCD Manager**), then press `F5` using the **ESP-IDF** launch configuration.
+
+From the command line (without VS Code), `sdkconfig.defaults` automatically selects `esp32c6` and 8 MB flash:
+
+```bash
+idf.py build
+```
+
+### 4. OpenOCD troubleshooting (ESP32-C6 USB-Serial-JTAG)
+
+Because the ESP32-C6's native USB-Serial-JTAG interface shares one USB device for both CDC serial (`/dev/ttyACM0`) and JTAG, OpenOCD can get stuck after a board reset, brownout, or failed session:
+
+- **Stale USB handle after reset or replug (`LIBUSB_ERROR_NO_DEVICE` / `LIBUSB_ERROR_IO`):** OpenOCD does not automatically reconnect when the USB device re-enumerates. Stop and restart OpenOCD via **ESP-IDF: OpenOCD Manager** -> **Stop OpenOCD** -> **Start OpenOCD**.
+- **Orphaned OpenOCD process holding ports 3333/4444/6666:** Kill any leftover instance and retry:
+
+```bash
+pkill -f openocd || true
+```
+
+- **Permission denied (`LIBUSB_ERROR_ACCESS`):** Re-check that `/etc/udev/rules.d/60-openocd.rules` is installed, udev was reloaded, and the USB cable was replugged afterward.
+- **Serial monitor contention:** `.vscode/settings.json` sets `"idf.launchMonitorOnDebugSession": false` so starting a debug session does not auto-spawn a competing monitor. If JTAG flashing hangs while a monitor is open, close the monitor terminal, restart OpenOCD, and retry.

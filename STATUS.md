@@ -1,13 +1,19 @@
-# Backport Status
+# Project Status
 
-Tracking the six stacked PRs porting generic improvements from the egg incubator firmware into this template.
-Merge PRs in numerical order (1 through 6). Each branch is stacked on the previous PR's branch and targets `main`.
+All six incubator backport PRs (#1-#6) are merged on `main`.
 
-| # | Item | Branch | Status |
-|---|------|--------|--------|
-| 1 | Menu scrolling (4 rows) and reversed rotary encoder direction | `backport/1-menu-scroll-and-encoder` | In review (earlier in stack) |
-| 2 | Optional post-configurator handler on menu items | `backport/2-post-configurator-handler` | In review (earlier in stack) |
-| 3 | Global-variable (RAM) config entries via `.storage` | `backport/3-global-var-config` | In review (earlier in stack) |
-| 4 | Duration helper (`ms_to_duration`) and configurator display updates | `backport/4-duration-and-display` | In review (earlier in stack) |
-| 5 | Display task stack size raised to 8192 bytes | `backport/5-display-task-stack` | In review (earlier in stack) |
-| 6 | Generalized opt-in servo position memory in NVS | `backport/6-servo-position-memory` | In review (this PR) |
+## Housekeeping PR Stack
+
+Merge PRs in numerical order (1 through 9). Each branch is stacked on the previous PR's branch and targets `main`.
+
+| # | Chunk | Branch | Status |
+|---|-------|--------|--------|
+| 1 | VS Code / ESP-IDF developer setup and toolchain pinning | `housekeeping/1-vscode-and-toolchain` | In review (this PR) |
+| 2 | Repository, examples, and documentation cleanup | `housekeeping/2-repo-examples-docs` | Planned |
+| 3 | Servo channel allocation and error handling | `housekeeping/3-servo-channels-errors` | Planned |
+| 4 | Configuration saving, NVS, and flash wear | `housekeeping/4-config-nvs-flash` | Planned |
+| 5 | Concurrency, task settings, and error checks | `housekeeping/5-concurrency-tasks` | Planned |
+| 6 | Dead code, header hygiene, and small bug fixes | `housekeeping/6-dead-code-headers` | Planned |
+| 7 | Logging levels, named constants, and Wi-Fi Kconfig | `housekeeping/7-logging-constants` | Planned |
+| 8 | Code formatting (.clang-format) | `housekeeping/8-formatting` | Planned |
+| 9 | CI workflow, runner setup guide, and host unit tests | `housekeeping/9-ci-and-tests` | Planned |
