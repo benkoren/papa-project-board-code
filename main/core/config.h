@@ -11,6 +11,12 @@ typedef enum {
     CONFIG_TYPE_STRING,
 } config_type_t;
 
+// Configuration storage backend: persistent NVS (default) or RAM global variable
+typedef enum {
+    CONFIG_STORAGE_PERSISTENT = 0,
+    CONFIG_STORAGE_GLOBAL_VAR,
+} config_storage_t;
+
 typedef enum {
     CONFIG_UNIT_HOURS,
     CONFIG_UNIT_MINUTES,
@@ -37,8 +43,9 @@ static inline const char *config_unit_to_string(config_unit_t unit) {
 
 // Configuration variable metadata
 typedef struct {
-    const char *name;           // Variable name (used as NVS key)
-    config_type_t type;         // Data type
+    const char *name;           // Variable name (used as NVS key for persistent entries)
+    config_type_t type;         // Data type (CONFIG_TYPE_INT32 or CONFIG_TYPE_STRING)
+    config_storage_t storage;   // Storage backend (0/omitted = CONFIG_STORAGE_PERSISTENT)
     
     // For integer types
     int32_t default_int;        // Default value
@@ -46,10 +53,18 @@ typedef struct {
     int32_t max_value;          // Maximum allowed value
     int32_t step;               // Increment/decrement step
     config_unit_t unit;         // Unit for display purposes (e.g. "hrs", "%", "°F")
+
+    // For global variable support (used when .storage == CONFIG_STORAGE_GLOBAL_VAR).
+    // When .type == CONFIG_TYPE_STRING, global_str must point to a caller-owned buffer
+    // of at least max_length bytes (including space for the NUL terminator), and max_length > 0.
+    union {
+        int32_t *global_int;    // Pointer to a caller-owned int32_t in RAM
+        char *global_str;       // Pointer to a caller-owned string buffer in RAM
+    } global_ptr;
     
     // For string types
     const char *default_str;    // Default string value
-    size_t max_length;          // Maximum string length
+    size_t max_length;          // Maximum string length (for global_str: total buffer size including NUL)
 } config_var_t;
 
 /**
