@@ -217,6 +217,23 @@ static void servo_apply_pwm(float angle, ledc_channel_t ch)
     ledc_update_duty(LEDC_LOW_SPEED_MODE, ch);
 }
 
+bool servo_get_state_copy(int gpio_pin, servo_smooth_state_t *out_state)
+{
+    if (!smooth_state_lock || !out_state) return false;
+
+    bool found = false;
+    xSemaphoreTake(smooth_state_lock, portMAX_DELAY);
+
+    int index = find_servo_index(gpio_pin);
+    if (index >= 0) {
+        *out_state = smooth_states[index];
+        found = true;
+    }
+
+    xSemaphoreGive(smooth_state_lock);
+    return found;
+}
+
 // Get servo state for a given GPIO pin (NULL if not found)
 servo_smooth_state_t* servo_get_state(int gpio_pin)
 {

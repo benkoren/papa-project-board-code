@@ -26,6 +26,18 @@ Take a look at the video linked in the main board repository for a demonstration
 - **Generous display task stack** (`/main/core/ui/manager.c`): `UI_DISPLAY_TASK_STACK_SIZE` defaults to `8192` bytes so richer status screens do not overflow the display task.
 - **Opt-in servo position memory** (`/main/core/servo.h`): Use `servo_init_with_config()` with `.remember_position = true` to restore a servo's last angle on boot and save changes to NVS only after motion settles.
 
+## Tasks & priorities
+
+| Task | Module | Stack (bytes) | Priority | Notes |
+|------|--------|---------------|----------|-------|
+| `buzzer_task` | `main/core/ui/buzzer.c` | `2048` | `8` | Plays queued async beeps |
+| `ui_manager_gpio_task` | `main/core/ui/manager.c` | `UI_GPIO_TASK_STACK_SIZE` (`2048`) | `7` | Debounces SW2/SW3 |
+| `ui_manager_rotary_encoder_task` | `main/core/ui/manager.c` | `UI_ENCODER_TASK_STACK_SIZE` (`2048`) | `7` | Handles encoder & callbacks |
+| `ui_manager_display_task` | `main/core/ui/manager.c` | `UI_DISPLAY_TASK_STACK_SIZE` (`8192`) | `5` | Renders OLED at 10 Hz |
+| `servo_smooth_task` | `main/core/servo.c` | `SERVO_SMOOTH_STACK_SIZE` (`4096`) | `5` | 50 Hz smoothing & deferred NVS |
+
+When adding heavy user callbacks or status screens, check stack headroom on hardware with `uxTaskGetStackHighWaterMark(NULL)`.
+
 ## Fresh laptop setup (Linux)
 
 This project targets **ESP-IDF v5.5.2** on the **ESP32-C6-DevKitC-1-N8** using local VS Code and JTAG/OpenOCD flashing and debugging.

@@ -199,6 +199,7 @@ esp_err_t led_display_init(int scl_gpio, int sda_gpio)
     esp_err_t err = i2c_new_master_bus(&bus_config, &s_i2c_bus);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "i2c_new_master_bus failed: %s", esp_err_to_name(err));
+        led_display_deinit();
         return err;
     }
 
@@ -206,6 +207,7 @@ esp_err_t led_display_init(int scl_gpio, int sda_gpio)
     err = esp_lcd_new_panel_io_i2c(s_i2c_bus, &io_cfg, &s_io);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "esp_lcd_new_panel_io_i2c failed: %s", esp_err_to_name(err));
+        led_display_deinit();
         return err;
     }
 
@@ -221,16 +223,23 @@ esp_err_t led_display_init(int scl_gpio, int sda_gpio)
     err = esp_lcd_new_panel_sh1106(s_io, &panel_cfg, &s_panel);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "esp_lcd_new_panel_sh1106 failed: %s", esp_err_to_name(err));
+        led_display_deinit();
         return err;
     }
 
-    ESP_ERROR_CHECK(esp_lcd_panel_reset(s_panel));
-    ESP_ERROR_CHECK(esp_lcd_panel_init(s_panel));
-    ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(s_panel, true));
+    err = esp_lcd_panel_reset(s_panel);
+    if (err == ESP_OK) err = esp_lcd_panel_init(s_panel);
+    if (err == ESP_OK) err = esp_lcd_panel_disp_on_off(s_panel, true);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "SH1106 panel startup failed: %s", esp_err_to_name(err));
+        led_display_deinit();
+        return err;
+    }
 
     s_buffer = heap_caps_malloc(SH1106_BUFFER_SIZE, MALLOC_CAP_8BIT);
     if (!s_buffer) {
         ESP_LOGE(TAG, "failed to allocate screen buffer");
+        led_display_deinit();
         return ESP_ERR_NO_MEM;
     }
     memset(s_buffer, 0, SH1106_BUFFER_SIZE);
