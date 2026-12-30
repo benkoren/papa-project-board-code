@@ -1,0 +1,4 @@
+# Formatting-only commits to ignore in git blame.
+# Configure locally with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# After merging Housekeeping PR 8/9, append its merged commit SHA below.

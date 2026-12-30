@@ -3,7 +3,6 @@
 
 #include "core/config.h"
 
-
 #define CONFIG_VAR_EXAMPLE_INT "example_int"
 #define CONFIG_VAR_EXAMPLE_INT_2 "example_int_2"
 

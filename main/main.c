@@ -1,17 +1,15 @@
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "core/config.h"
 #include "core/nvs_storage.h"
 #include "core/servo.h"
 #include "core/ui/manager.h"
 #include "core/wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "gpio_config.h"
 
 #define MAIN_LOOP_UPDATE_MS 100
 
-
-void app_main(void)
-{   
+void app_main(void) {
     ESP_ERROR_CHECK(nvs_storage_init());
 
 #ifdef CONFIG_WIFI_ENABLE

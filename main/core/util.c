@@ -4,8 +4,7 @@
 
 #define DURATION_MAX_UNITS 2
 
-static int append_duration_unit(char **p, size_t *rem_size, uint64_t value, char suffix)
-{
+static int append_duration_unit(char **p, size_t *rem_size, uint64_t value, char suffix) {
     int len = snprintf(*p, *rem_size, "%" PRIu64 "%c", value, suffix);
     if (len <= 0 || (size_t)len >= *rem_size) {
         return -1;
@@ -24,8 +23,7 @@ static int append_duration_unit(char **p, size_t *rem_size, uint64_t value, char
  * @param bufsize   Size of the buffer (including space for null terminator)
  * @return          Pointer to the buffer on success, or NULL if buffer is too small
  */
-char* ms_to_duration(uint64_t ms, char* buffer, size_t bufsize)
-{
+char *ms_to_duration(uint64_t ms, char *buffer, size_t bufsize) {
     if (!buffer || bufsize < 3) {
         return NULL;
     }
@@ -50,19 +48,23 @@ char* ms_to_duration(uint64_t ms, char* buffer, size_t bufsize)
     int units_written = 0;
 
     if (d > 0) {
-        if (append_duration_unit(&p, &rem_size, d, 'd') != 0) return NULL;
+        if (append_duration_unit(&p, &rem_size, d, 'd') != 0)
+            return NULL;
         units_written++;
     }
     if (units_written < DURATION_MAX_UNITS && (h > 0 || d > 0)) {
-        if (append_duration_unit(&p, &rem_size, h, 'h') != 0) return NULL;
+        if (append_duration_unit(&p, &rem_size, h, 'h') != 0)
+            return NULL;
         units_written++;
     }
     if (units_written < DURATION_MAX_UNITS && (m > 0 || (h == 0 && d == 0))) {
-        if (append_duration_unit(&p, &rem_size, m, 'm') != 0) return NULL;
+        if (append_duration_unit(&p, &rem_size, m, 'm') != 0)
+            return NULL;
         units_written++;
     }
     if (units_written < DURATION_MAX_UNITS && (s > 0 || units_written == 0)) {
-        if (append_duration_unit(&p, &rem_size, s, 's') != 0) return NULL;
+        if (append_duration_unit(&p, &rem_size, s, 's') != 0)
+            return NULL;
         units_written++;
     }
 

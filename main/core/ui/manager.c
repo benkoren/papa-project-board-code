@@ -1,7 +1,7 @@
+#include "core/ui/manager.h"
 #include "core/config.h"
 #include "core/ui/buzzer.h"
 #include "core/ui/led_display.h"
-#include "core/ui/manager.h"
 #include "core/util.h"
 #include "driver/gpio.h"
 #include "encoder.h"
@@ -18,7 +18,6 @@
 #include <stdio.h>
 #include <string.h>
 
-
 static const char *TAG = "ui_manager";
 
 #define ROTARY_ENCODER_QUEUE_LENGTH 5
@@ -34,29 +33,25 @@ static const char *TAG = "ui_manager";
 
 #define MS_IN_HOUR (3600ULL * 1000ULL)
 
-
 static QueueHandle_t gpio_evt_queue = NULL;
 
 static QueueHandle_t rotary_encoder_queue;
 static rotary_encoder_t rotary_encoder;
 
-
 // Mutex guarding menu and configurator UI state shared between input and display tasks
 static SemaphoreHandle_t ui_state_lock = NULL;
 
-static menu_config_t* current_menu = NULL;
+static menu_config_t *current_menu = NULL;
 static int current_menu_count = 0;
 static int selected_menu_item_index = 0;
 static int menu_scroll_offset = 0;
 
-#define UI_MENU_VISIBLE_ROWS 4  // Number of item rows available below the title line
-#define UI_MENU_TEXT_X 10       // Horizontal indent for menu item labels and values
-
+#define UI_MENU_VISIBLE_ROWS 4 // Number of item rows available below the title line
+#define UI_MENU_TEXT_X 10      // Horizontal indent for menu item labels and values
 
 static const char *current_configurator_variable_name = NULL;
 static int32_t configurator_temporary_value = 0;
 static menu_item_handler_t pending_post_configurator_handler = NULL;
-
 
 // Adjust this value based on your button's bounce characteristics (30–80 ms typical)
 #define DEBOUNCE_TIME_MS 80
@@ -67,16 +62,12 @@ static uint64_t last_press_time_sw3 = 0;
 static uint8_t sw2_is_pressed = 0;
 static uint8_t sw3_is_pressed = 0;
 
-
-
-static void IRAM_ATTR gpio_isr_handler(void* arg)
-{
+static void IRAM_ATTR gpio_isr_handler(void *arg) {
     uint32_t gpio_num = (uint32_t)(uintptr_t)arg;
     xQueueSendFromISR(gpio_evt_queue, &gpio_num, NULL);
 }
 
-static void ui_manager_handle_gpio_press(uint32_t gpio_num)
-{
+static void ui_manager_handle_gpio_press(uint32_t gpio_num) {
     int level = gpio_get_level(gpio_num);
     uint64_t now_ms = esp_timer_get_time() / 1000ULL;
 
@@ -85,20 +76,20 @@ static void ui_manager_handle_gpio_press(uint32_t gpio_num)
     void (*press_handler)(void) = NULL;
 
     switch (gpio_num) {
-        case GPIO_SW_2:
-            last_time_ptr = &last_press_time_sw2;
-            is_pressed_ptr = &sw2_is_pressed;
-            press_handler = ui_input_sw_2_press;
-            break;
+    case GPIO_SW_2:
+        last_time_ptr = &last_press_time_sw2;
+        is_pressed_ptr = &sw2_is_pressed;
+        press_handler = ui_input_sw_2_press;
+        break;
 
-        case GPIO_SW_3:
-            last_time_ptr = &last_press_time_sw3;
-            is_pressed_ptr = &sw3_is_pressed;
-            press_handler = ui_input_sw_3_press;
-            break;
+    case GPIO_SW_3:
+        last_time_ptr = &last_press_time_sw3;
+        is_pressed_ptr = &sw3_is_pressed;
+        press_handler = ui_input_sw_3_press;
+        break;
 
-        default:
-            return;
+    default:
+        return;
     }
 
     // Debounce
@@ -122,8 +113,7 @@ static void ui_manager_handle_gpio_press(uint32_t gpio_num)
     }
 }
 
-static void ui_manager_gpio_task(void *arg)
-{
+static void ui_manager_gpio_task(void *arg) {
     uint32_t io_num;
     while (1) {
         if (xQueueReceive(gpio_evt_queue, &io_num, portMAX_DELAY) == pdTRUE) {
@@ -132,17 +122,14 @@ static void ui_manager_gpio_task(void *arg)
     }
 }
 
-
-static const menu_item_config_t* ui_manager_get_selected_menu_item_config(void)
-{
+static const menu_item_config_t *ui_manager_get_selected_menu_item_config(void) {
     if (selected_menu_item_index < current_menu_count) {
         return &current_menu->items[selected_menu_item_index];
     }
     return NULL;
 }
 
-static void ui_manager_select_menu_config(menu_config_t* menu)
-{
+static void ui_manager_select_menu_config(menu_config_t *menu) {
     current_menu = menu;
     current_menu_count = 0;
     while (menu->items[current_menu_count].label != NULL) {
@@ -152,54 +139,55 @@ static void ui_manager_select_menu_config(menu_config_t* menu)
     menu_scroll_offset = 0;
 }
 
-static uint8_t ui_manager_is_in_menu(void)
-{
+static uint8_t ui_manager_is_in_menu(void) {
     return current_menu != NULL;
 }
 
-static uint8_t ui_manager_is_in_configurator(void)
-{
+static uint8_t ui_manager_is_in_configurator(void) {
     return current_configurator_variable_name != NULL;
 }
 
-void ui_manager_menu_enter(void)
-{
-    if (ui_state_lock) xSemaphoreTake(ui_state_lock, portMAX_DELAY);
+void ui_manager_menu_enter(void) {
+    if (ui_state_lock)
+        xSemaphoreTake(ui_state_lock, portMAX_DELAY);
     ui_manager_select_menu_config(&main_menu_config);
-    if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+    if (ui_state_lock)
+        xSemaphoreGive(ui_state_lock);
     ESP_LOGI(TAG, "Entered menu mode");
 }
 
-void ui_manager_menu_exit(void)
-{
-    if (ui_state_lock) xSemaphoreTake(ui_state_lock, portMAX_DELAY);
+void ui_manager_menu_exit(void) {
+    if (ui_state_lock)
+        xSemaphoreTake(ui_state_lock, portMAX_DELAY);
     current_menu = NULL;
-    if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+    if (ui_state_lock)
+        xSemaphoreGive(ui_state_lock);
     ESP_LOGI(TAG, "Exited menu mode");
 }
 
-void ui_manager_configurator_enter(const char *var_name)
-{
+void ui_manager_configurator_enter(const char *var_name) {
     if (!var_name) {
         ESP_LOGE(TAG, "Invalid configurator variable name");
         return;
     }
 
     int32_t initial_value = config_get_int(var_name);
-    if (ui_state_lock) xSemaphoreTake(ui_state_lock, portMAX_DELAY);
+    if (ui_state_lock)
+        xSemaphoreTake(ui_state_lock, portMAX_DELAY);
     current_configurator_variable_name = var_name;
     configurator_temporary_value = initial_value;
-    if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+    if (ui_state_lock)
+        xSemaphoreGive(ui_state_lock);
     ESP_LOGI(TAG, "Entered config mode for '%s': %ld", var_name, initial_value);
 }
 
-void ui_manager_configurator_exit(void)
-{
+void ui_manager_configurator_exit(void) {
     const char *var_name = NULL;
     int32_t value = 0;
     menu_item_handler_t handler = NULL;
 
-    if (ui_state_lock) xSemaphoreTake(ui_state_lock, portMAX_DELAY);
+    if (ui_state_lock)
+        xSemaphoreTake(ui_state_lock, portMAX_DELAY);
     if (current_configurator_variable_name) {
         var_name = current_configurator_variable_name;
         value = configurator_temporary_value;
@@ -207,7 +195,8 @@ void ui_manager_configurator_exit(void)
         current_configurator_variable_name = NULL;
         pending_post_configurator_handler = NULL;
     }
-    if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+    if (ui_state_lock)
+        xSemaphoreGive(ui_state_lock);
 
     if (var_name) {
         // Save the configured value outside the UI lock; only run handler on success
@@ -222,8 +211,7 @@ void ui_manager_configurator_exit(void)
     }
 }
 
-static void ui_manager_configurator_adjust(int32_t direction)
-{
+static void ui_manager_configurator_adjust(int32_t direction) {
     if (!current_configurator_variable_name) {
         ESP_LOGW(TAG, "Attempting to adjust config value without active configurator");
         return;
@@ -246,12 +234,14 @@ static void ui_manager_configurator_adjust(int32_t direction)
     ESP_LOGD(TAG, "Config '%s' value: %ld", current_configurator_variable_name, configurator_temporary_value);
 }
 
-static void ui_manager_menu_up(void)
-{
-    if (current_menu_count <= 0) return;
+static void ui_manager_menu_up(void) {
+    if (current_menu_count <= 0)
+        return;
 
-    if (selected_menu_item_index > 0) selected_menu_item_index--;
-    else selected_menu_item_index = current_menu_count - 1;
+    if (selected_menu_item_index > 0)
+        selected_menu_item_index--;
+    else
+        selected_menu_item_index = current_menu_count - 1;
 
     // Scroll window up if selection moved above the visible area
     if (selected_menu_item_index < menu_scroll_offset) {
@@ -259,16 +249,19 @@ static void ui_manager_menu_up(void)
     } else if (selected_menu_item_index == current_menu_count - 1) {
         // Wrapped to bottom -- show the last page
         menu_scroll_offset = current_menu_count - UI_MENU_VISIBLE_ROWS;
-        if (menu_scroll_offset < 0) menu_scroll_offset = 0;
+        if (menu_scroll_offset < 0)
+            menu_scroll_offset = 0;
     }
 }
 
-static void ui_manager_menu_down(void)
-{
-    if (current_menu_count <= 0) return;
+static void ui_manager_menu_down(void) {
+    if (current_menu_count <= 0)
+        return;
 
-    if (selected_menu_item_index < current_menu_count - 1) selected_menu_item_index++;
-    else selected_menu_item_index = 0;
+    if (selected_menu_item_index < current_menu_count - 1)
+        selected_menu_item_index++;
+    else
+        selected_menu_item_index = 0;
 
     // Scroll window down if selection moved below the visible area
     if (selected_menu_item_index >= menu_scroll_offset + UI_MENU_VISIBLE_ROWS) {
@@ -279,26 +272,25 @@ static void ui_manager_menu_down(void)
     }
 }
 
-
-static void ui_manager_rotary_encoder_task(void *arg)
-{
+static void ui_manager_rotary_encoder_task(void *arg) {
     while (1) {
         rotary_encoder_event_t event;
 
         // Efficiently blocks when there are no events, and wakes up immediately when an event is posted by the rotary encoder ISR
-        if (xQueueReceive(rotary_encoder_queue, &event, portMAX_DELAY) != pdTRUE) return;
+        if (xQueueReceive(rotary_encoder_queue, &event, portMAX_DELAY) != pdTRUE)
+            return;
 
         switch (event.type) {
-            case RE_ET_BTN_PRESSED:
-                ui_input_rotenc_press();
+        case RE_ET_BTN_PRESSED:
+            ui_input_rotenc_press();
             break;
-            case RE_ET_CHANGED:
-                ui_input_rotenc_rotate(event.diff);
-                break;
-            default:
-                break;
+        case RE_ET_CHANGED:
+            ui_input_rotenc_rotate(event.diff);
+            break;
+        default:
+            break;
         }
-    }   
+    }
 }
 
 void ui_manager_rotary_encoder_press(void) {
@@ -306,7 +298,8 @@ void ui_manager_rotary_encoder_press(void) {
     bool in_menu = false;
     const menu_item_config_t *selected = NULL;
 
-    if (ui_state_lock) xSemaphoreTake(ui_state_lock, portMAX_DELAY);
+    if (ui_state_lock)
+        xSemaphoreTake(ui_state_lock, portMAX_DELAY);
     in_config = ui_manager_is_in_configurator();
     in_menu = ui_manager_is_in_menu();
     if (!in_config && in_menu) {
@@ -314,11 +307,12 @@ void ui_manager_rotary_encoder_press(void) {
         if (selected && selected->configurator) {
             pending_post_configurator_handler = selected->post_configurator_handler;
         } else if (selected && !selected->handler && selected->submenu) {
-            ui_manager_select_menu_config((menu_config_t*)selected->submenu);
+            ui_manager_select_menu_config((menu_config_t *)selected->submenu);
             selected = NULL;
         }
     }
-    if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+    if (ui_state_lock)
+        xSemaphoreGive(ui_state_lock);
 
     if (in_config) {
         ui_manager_configurator_exit();
@@ -335,24 +329,28 @@ void ui_manager_rotary_encoder_press(void) {
 }
 
 void ui_manager_rotary_encoder_rotate(int diff) {
-    if (ui_state_lock) xSemaphoreTake(ui_state_lock, portMAX_DELAY);
+    if (ui_state_lock)
+        xSemaphoreTake(ui_state_lock, portMAX_DELAY);
     if (ui_manager_is_in_configurator()) {
         ui_manager_configurator_adjust(diff > 0 ? -1 : 1);
     } else if (ui_manager_is_in_menu()) {
-        if (diff > 0) ui_manager_menu_down(); else ui_manager_menu_up();
+        if (diff > 0)
+            ui_manager_menu_down();
+        else
+            ui_manager_menu_up();
     }
-    if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+    if (ui_state_lock)
+        xSemaphoreGive(ui_state_lock);
 }
 
-
-static void ui_manager_render(void)
-{
+static void ui_manager_render(void) {
     // Clear display buffer then render either menu or status using led_display primitives
     led_display_clear_buffer();
 
     bool render_status = false;
 
-    if (ui_state_lock) xSemaphoreTake(ui_state_lock, portMAX_DELAY);
+    if (ui_state_lock)
+        xSemaphoreTake(ui_state_lock, portMAX_DELAY);
 
     if (ui_manager_is_in_configurator()) {
         const config_var_t *var_meta = NULL;
@@ -364,14 +362,17 @@ static void ui_manager_render(void)
 
         if (!current_configurator_variable_name) {
             ESP_LOGE(TAG, "Inconsistent state: in configurator but variable name is NULL");
-            if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+            if (ui_state_lock)
+                xSemaphoreGive(ui_state_lock);
             return;
         }
 
         var_meta = config_get_metadata(current_configurator_variable_name);
         if (!var_meta) {
-            ESP_LOGE(TAG, "Failed to get metadata for current configurator variable '%s'", current_configurator_variable_name);
-            if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+            ESP_LOGE(TAG, "Failed to get metadata for current configurator variable '%s'",
+                     current_configurator_variable_name);
+            if (ui_state_lock)
+                xSemaphoreGive(ui_state_lock);
             return;
         }
 
@@ -383,11 +384,10 @@ static void ui_manager_render(void)
         max_val = var_meta->max_value;
 
         char value_str[32];
-        if (var_meta->type == CONFIG_TYPE_INT32 &&
-            var_meta->unit == CONFIG_UNIT_HOURS &&
-            var_meta->hours_display == CONFIG_HOURS_DISPLAY_DURATION &&
-            current_value >= 0 &&
-            ms_to_duration((uint64_t)current_value * MS_IN_HOUR, current_value_str, sizeof(current_value_str)) != NULL) {
+        if (var_meta->type == CONFIG_TYPE_INT32 && var_meta->unit == CONFIG_UNIT_HOURS &&
+            var_meta->hours_display == CONFIG_HOURS_DISPLAY_DURATION && current_value >= 0 &&
+            ms_to_duration((uint64_t)current_value * MS_IN_HOUR, current_value_str, sizeof(current_value_str)) !=
+                NULL) {
             snprintf(value_str, sizeof(value_str), "%s", current_value_str);
         } else {
             unit = config_unit_to_string(var_meta->unit);
@@ -403,13 +403,14 @@ static void ui_manager_render(void)
             snprintf(range_str, sizeof(range_str), "(%ld-%ld)", min_val, max_val);
             led_display_draw_string_on_line(4, range_str, UI_MENU_TEXT_X);
         }
-        
+
     } else if (ui_manager_is_in_menu()) {
         // Render menu view
         led_display_draw_string_on_line(0, current_menu->title, 0);
         for (int i = 0; i < UI_MENU_VISIBLE_ROWS; ++i) {
             int item_index = menu_scroll_offset + i;
-            if (item_index >= current_menu_count) break;
+            if (item_index >= current_menu_count)
+                break;
             if (item_index == selected_menu_item_index) {
                 led_display_draw_char(0, ((i + 1) * LED_DISPLAY_LINE_HEIGHT), '>');
             }
@@ -419,7 +420,8 @@ static void ui_manager_render(void)
         render_status = true;
     }
 
-    if (ui_state_lock) xSemaphoreGive(ui_state_lock);
+    if (ui_state_lock)
+        xSemaphoreGive(ui_state_lock);
 
     if (render_status) {
         // Render status view outside the UI lock
@@ -430,8 +432,7 @@ static void ui_manager_render(void)
     led_display_update();
 }
 
-static void ui_manager_display_task(void *arg)
-{
+static void ui_manager_display_task(void *arg) {
     const TickType_t xUpdateRate = pdMS_TO_TICKS(DISPLAY_UPDATE_RATE_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
 
@@ -441,9 +442,7 @@ static void ui_manager_display_task(void *arg)
     }
 }
 
-
-void ui_manager_init(void)
-{
+void ui_manager_init(void) {
     ui_state_lock = xSemaphoreCreateMutex();
     if (!ui_state_lock) {
         ESP_LOGE(TAG, "Failed to create UI state mutex");
@@ -493,18 +492,21 @@ void ui_manager_init(void)
     if (isr_err != ESP_OK && isr_err != ESP_ERR_INVALID_STATE) {
         ESP_LOGE(TAG, "gpio_install_isr_service failed: %s", esp_err_to_name(isr_err));
     }
-    ESP_ERROR_CHECK(gpio_isr_handler_add(GPIO_SW_2, gpio_isr_handler, (void*)(uintptr_t)GPIO_SW_2));
-    ESP_ERROR_CHECK(gpio_isr_handler_add(GPIO_SW_3, gpio_isr_handler, (void*)(uintptr_t)GPIO_SW_3));
+    ESP_ERROR_CHECK(gpio_isr_handler_add(GPIO_SW_2, gpio_isr_handler, (void *)(uintptr_t)GPIO_SW_2));
+    ESP_ERROR_CHECK(gpio_isr_handler_add(GPIO_SW_3, gpio_isr_handler, (void *)(uintptr_t)GPIO_SW_3));
     ESP_ERROR_CHECK(gpio_intr_enable(GPIO_SW_2));
     ESP_ERROR_CHECK(gpio_intr_enable(GPIO_SW_3));
 
-    if (xTaskCreate(ui_manager_gpio_task, "ui_manager_gpio_task", UI_GPIO_TASK_STACK_SIZE, NULL, INPUT_TASK_PRIORITY, NULL) != pdPASS) {
+    if (xTaskCreate(ui_manager_gpio_task, "ui_manager_gpio_task", UI_GPIO_TASK_STACK_SIZE, NULL, INPUT_TASK_PRIORITY,
+                    NULL) != pdPASS) {
         ESP_LOGE(TAG, "Failed to create ui_manager_gpio_task");
     }
-    if (xTaskCreate(ui_manager_rotary_encoder_task, "ui_manager_rotary_encoder_task", UI_ENCODER_TASK_STACK_SIZE, NULL, INPUT_TASK_PRIORITY, NULL) != pdPASS) {
+    if (xTaskCreate(ui_manager_rotary_encoder_task, "ui_manager_rotary_encoder_task", UI_ENCODER_TASK_STACK_SIZE, NULL,
+                    INPUT_TASK_PRIORITY, NULL) != pdPASS) {
         ESP_LOGE(TAG, "Failed to create ui_manager_rotary_encoder_task");
     }
-    if (xTaskCreate(ui_manager_display_task, "ui_manager_display_task", UI_DISPLAY_TASK_STACK_SIZE, NULL, DISPLAY_TASK_PRIORITY, NULL) != pdPASS) {
+    if (xTaskCreate(ui_manager_display_task, "ui_manager_display_task", UI_DISPLAY_TASK_STACK_SIZE, NULL,
+                    DISPLAY_TASK_PRIORITY, NULL) != pdPASS) {
         ESP_LOGE(TAG, "Failed to create ui_manager_display_task");
     }
 }

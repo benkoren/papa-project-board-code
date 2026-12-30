@@ -3,8 +3,7 @@
 #include "esp_log.h"
 #include <stdio.h>
 
-void ui_status_render(void)
-{
+void ui_status_render(void) {
     char line[64];
     snprintf(line, sizeof(line), "- Current Status -");
     led_display_draw_string_on_line(0, line, 0);

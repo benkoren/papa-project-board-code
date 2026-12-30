@@ -29,17 +29,14 @@ typedef enum {
 
 // Display format for CONFIG_UNIT_HOURS entries in the configurator
 typedef enum {
-    CONFIG_HOURS_DISPLAY_DURATION = 0,  // Default: compact duration (e.g. "2h0m", "18d0h")
-    CONFIG_HOURS_DISPLAY_PLAIN,         // Plain integer with unit (e.g. "432 hrs")
+    CONFIG_HOURS_DISPLAY_DURATION = 0, // Default: compact duration (e.g. "2h0m", "18d0h")
+    CONFIG_HOURS_DISPLAY_PLAIN,        // Plain integer with unit (e.g. "432 hrs")
 } config_hours_display_t;
 
 // This is the safe, idiomatic way in modern C
-static const char * const config_unit_names[] = {
-    [CONFIG_UNIT_HOURS]   = "hrs",
-    [CONFIG_UNIT_MINUTES] = "mins",
-    [CONFIG_UNIT_PERCENT] = "%",
-    [CONFIG_UNIT_DEGREES] = "deg",
-    [CONFIG_UNIT_TEMPERATURE_F] = " degF",
+static const char *const config_unit_names[] = {
+    [CONFIG_UNIT_HOURS] = "hrs",   [CONFIG_UNIT_MINUTES] = "mins",        [CONFIG_UNIT_PERCENT] = "%",
+    [CONFIG_UNIT_DEGREES] = "deg", [CONFIG_UNIT_TEMPERATURE_F] = " degF",
     // Keep this array in the same order as the enum
 };
 
@@ -52,29 +49,30 @@ static inline const char *config_unit_to_string(config_unit_t unit) {
 
 // Configuration variable metadata
 typedef struct {
-    const char *name;           // Variable name (used as NVS key for persistent entries)
-    config_type_t type;         // Data type (CONFIG_TYPE_INT32 or CONFIG_TYPE_STRING)
-    config_storage_t storage;   // Storage backend (0/omitted = CONFIG_STORAGE_PERSISTENT)
-    
+    const char *name;         // Variable name (used as NVS key for persistent entries)
+    config_type_t type;       // Data type (CONFIG_TYPE_INT32 or CONFIG_TYPE_STRING)
+    config_storage_t storage; // Storage backend (0/omitted = CONFIG_STORAGE_PERSISTENT)
+
     // For integer types
-    int32_t default_int;        // Default value
-    int32_t min_value;          // Minimum allowed value
-    int32_t max_value;          // Maximum allowed value
-    int32_t step;               // Increment/decrement step
-    config_unit_t unit;         // Unit for display purposes (e.g. "hrs", "%", "deg", "degF")
-    config_hours_display_t hours_display; // Optional (CONFIG_UNIT_HOURS): 0/omitted = duration ("2h0m"), CONFIG_HOURS_DISPLAY_PLAIN = plain hours
+    int32_t default_int; // Default value
+    int32_t min_value;   // Minimum allowed value
+    int32_t max_value;   // Maximum allowed value
+    int32_t step;        // Increment/decrement step
+    config_unit_t unit;  // Unit for display purposes (e.g. "hrs", "%", "deg", "degF")
+    config_hours_display_t
+        hours_display; // Optional (CONFIG_UNIT_HOURS): 0/omitted = duration ("2h0m"), CONFIG_HOURS_DISPLAY_PLAIN = plain hours
 
     // For global variable support (used when .storage == CONFIG_STORAGE_GLOBAL_VAR).
     // When .type == CONFIG_TYPE_STRING, global_str must point to a caller-owned buffer
     // of at least max_length bytes (including space for the NUL terminator), and max_length > 0.
     union {
-        int32_t *global_int;    // Pointer to a caller-owned int32_t in RAM
-        char *global_str;       // Pointer to a caller-owned string buffer in RAM
+        int32_t *global_int; // Pointer to a caller-owned int32_t in RAM
+        char *global_str;    // Pointer to a caller-owned string buffer in RAM
     } global_ptr;
-    
+
     // For string types
-    const char *default_str;    // Default string value
-    size_t max_length;          // Maximum string length (for global_str: total buffer size including NUL)
+    const char *default_str; // Default string value
+    size_t max_length;       // Maximum string length (for global_str: total buffer size including NUL)
 } config_var_t;
 
 /**
@@ -124,7 +122,7 @@ bool config_set_str(const char *name, const char *value);
  * Get the metadata for a configuration variable
  * Returns NULL if variable not found
  */
-const config_var_t* config_get_metadata(const char *name);
+const config_var_t *config_get_metadata(const char *name);
 
 /**
  * Reset a configuration variable to its default value
