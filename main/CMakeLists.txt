@@ -2,6 +2,7 @@ idf_component_register(
     SRCS
         "configurator_definitions.c"
         "core/config.c"
+        "core/nvs_storage.c"
         "core/servo.c"
         "core/util.c"
         "core/ui/buzzer.c"

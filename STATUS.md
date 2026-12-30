@@ -10,8 +10,8 @@ Merge PRs in numerical order (1 through 9). Each branch is stacked on the previo
 |---|-------|--------|--------|
 | 1 | VS Code / ESP-IDF developer setup and toolchain pinning | `housekeeping/1-vscode-and-toolchain` | In review (earlier in stack) |
 | 2 | Repository, examples, and documentation cleanup | `housekeeping/2-repo-examples-docs` | In review (earlier in stack) |
-| 3 | Servo channel allocation and error handling | `housekeeping/3-servo-channels-errors` | In review (this PR) |
-| 4 | Configuration saving, NVS, and flash wear | `housekeeping/4-config-nvs-flash` | Planned |
+| 3 | Servo channel allocation and error handling | `housekeeping/3-servo-channels-errors` | In review (earlier in stack) |
+| 4 | Configuration saving, NVS, and flash wear | `housekeeping/4-config-nvs-flash` | In review (this PR) |
 | 5 | Concurrency, task settings, and error checks | `housekeeping/5-concurrency-tasks` | Planned |
 | 6 | Dead code, header hygiene, and small bug fixes | `housekeeping/6-dead-code-headers` | Planned |
 | 7 | Logging levels, named constants, and Wi-Fi Kconfig | `housekeeping/7-logging-constants` | Planned |

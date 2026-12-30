@@ -181,16 +181,21 @@ void ui_manager_configurator_enter(const char *var_name)
 void ui_manager_configurator_exit(void)
 {
     if (current_configurator_variable_name) {
-        // Save the configured value
-        config_set_int(current_configurator_variable_name, configurator_temporary_value);
-        ESP_LOGI(TAG, "Saved config '%s': %ld", current_configurator_variable_name, configurator_temporary_value);
-        current_configurator_variable_name = NULL;
+        const char *var_name = current_configurator_variable_name;
+        int32_t value = configurator_temporary_value;
+        menu_item_handler_t handler = pending_post_configurator_handler;
 
-        // Call post-configurator handler if set
-        if (pending_post_configurator_handler != NULL) {
-            menu_item_handler_t handler = pending_post_configurator_handler;
-            pending_post_configurator_handler = NULL;
-            handler();
+        current_configurator_variable_name = NULL;
+        pending_post_configurator_handler = NULL;
+
+        // Save the configured value; only run the post-configurator handler on success
+        if (config_set_int(var_name, value)) {
+            ESP_LOGI(TAG, "Saved config '%s': %ld", var_name, value);
+            if (handler != NULL) {
+                handler();
+            }
+        } else {
+            ESP_LOGE(TAG, "Failed to save config '%s'; skipping post_configurator_handler", var_name);
         }
     }
 }
