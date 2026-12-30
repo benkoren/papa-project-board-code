@@ -111,3 +111,11 @@ pkill -f openocd || true
 
 - **Permission denied (`LIBUSB_ERROR_ACCESS`):** Re-check that `/etc/udev/rules.d/60-openocd.rules` is installed, udev was reloaded, and the USB cable was replugged afterward.
 - **Serial monitor contention:** `.vscode/settings.json` sets `"idf.launchMonitorOnDebugSession": false` so starting a debug session does not auto-spawn a competing monitor. If JTAG flashing hangs while a monitor is open, close the monitor terminal, restart OpenOCD, and retry.
+
+## CI and Host Unit Tests
+
+- **Host unit tests:** Pure-C logic tests (duration formatting and config/NVS flash-wear behavior) run locally without hardware:
+  ```bash
+  sh tests/host/run_tests.sh
+  ```
+- **Forgejo Actions CI:** `.forgejo/workflows/build.yml` runs the host unit tests and builds the `esp32c6` firmware in `espressif/idf:v5.5.2` on every push and pull request. See `docs/ci-runner-setup.md` for setting up a `forgejo-runner` on a Synology NAS.
