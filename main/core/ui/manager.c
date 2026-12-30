@@ -36,6 +36,9 @@ static rotary_encoder_t rotary_encoder;
 static menu_config_t* current_menu = NULL;
 static int current_menu_count = 0;
 static int selected_menu_item_index = 0;
+static int menu_scroll_offset = 0;
+
+#define UI_MENU_VISIBLE_ROWS 4  // Number of item rows available below the title line
 
 
 static const char *current_configurator_variable_name = NULL;
@@ -133,6 +136,7 @@ static void ui_manager_select_menu_config(menu_config_t* menu)
         current_menu_count++;
     }
     selected_menu_item_index = 0;
+    menu_scroll_offset = 0;
 }
 
 static uint8_t ui_manager_is_in_menu(void)
@@ -234,14 +238,35 @@ static void ui_manager_configurator_decrement(void)
 
 static void ui_manager_menu_up(void)
 {
+    if (current_menu_count <= 0) return;
+
     if (selected_menu_item_index > 0) selected_menu_item_index--;
     else selected_menu_item_index = current_menu_count - 1;
+
+    // Scroll window up if selection moved above the visible area
+    if (selected_menu_item_index < menu_scroll_offset) {
+        menu_scroll_offset = selected_menu_item_index;
+    } else if (selected_menu_item_index == current_menu_count - 1) {
+        // Wrapped to bottom -- show the last page
+        menu_scroll_offset = current_menu_count - UI_MENU_VISIBLE_ROWS;
+        if (menu_scroll_offset < 0) menu_scroll_offset = 0;
+    }
 }
 
 static void ui_manager_menu_down(void)
 {
+    if (current_menu_count <= 0) return;
+
     if (selected_menu_item_index < current_menu_count - 1) selected_menu_item_index++;
     else selected_menu_item_index = 0;
+
+    // Scroll window down if selection moved below the visible area
+    if (selected_menu_item_index >= menu_scroll_offset + UI_MENU_VISIBLE_ROWS) {
+        menu_scroll_offset = selected_menu_item_index - UI_MENU_VISIBLE_ROWS + 1;
+    } else if (selected_menu_item_index == 0) {
+        // Wrapped to top -- reset scroll
+        menu_scroll_offset = 0;
+    }
 }
 
 
@@ -289,9 +314,9 @@ void ui_manager_rotary_encoder_press(void) {
 
 void ui_manager_rotary_encoder_rotate(int diff) {
     if (ui_manager_is_in_configurator()) {
-        if (diff > 0) ui_manager_configurator_increment(); else ui_manager_configurator_decrement();
+        if (diff > 0) ui_manager_configurator_decrement(); else ui_manager_configurator_increment();
     } else if (ui_manager_is_in_menu()) {
-        if (diff > 0) ui_manager_menu_up(); else ui_manager_menu_down();
+        if (diff > 0) ui_manager_menu_down(); else ui_manager_menu_up();
     }
 }
 
@@ -344,11 +369,13 @@ static void ui_manager_render(void)
     } else if (ui_manager_is_in_menu()) {
         // Render menu view
         led_display_draw_string_on_line(0, current_menu->title, 0);
-        for (int i = 0; i < (int)current_menu_count; ++i) {
-            if (i == selected_menu_item_index) {
-                led_display_draw_char(0, ((i+1) * 10), '>');
+        for (int i = 0; i < UI_MENU_VISIBLE_ROWS; ++i) {
+            int item_index = menu_scroll_offset + i;
+            if (item_index >= current_menu_count) break;
+            if (item_index == selected_menu_item_index) {
+                led_display_draw_char(0, ((i + 1) * 10), '>');
             }
-            led_display_draw_string_on_line(i+1, current_menu->items[i].label, 10);
+            led_display_draw_string_on_line(i + 1, current_menu->items[item_index].label, 10);
         }
     } else {
         // Render status view
