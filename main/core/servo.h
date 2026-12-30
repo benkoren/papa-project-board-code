@@ -11,14 +11,14 @@
 typedef struct {
     float current_angle;
     float target_angle;
-    float velocity;          // degrees per second
+    float velocity; // degrees per second
     int gpio_pin;
     bool is_initialized;
-    bool remember_position;  // true if NVS position memory is enabled for this servo
+    bool remember_position; // true if NVS position memory is enabled for this servo
     // Motion profile parameters (can be customized per servo)
-    float max_velocity;      // degrees/s
-    float acceleration;      // degrees/s²
-    float deceleration;      // degrees/s²
+    float max_velocity; // degrees/s
+    float acceleration; // degrees/s²
+    float deceleration; // degrees/s²
 } servo_smooth_state_t;
 
 // Optional per-servo configuration for servo_init_with_config()
@@ -32,11 +32,12 @@ typedef struct {
     const char *nvs_key;
 } servo_config_t;
 
-#define SERVO_CONFIG_DEFAULT() { \
-    .initial_angle = SERVO_DEFAULT_INITIAL_ANGLE, \
-    .remember_position = false, \
-    .nvs_key = NULL, \
-}
+#define SERVO_CONFIG_DEFAULT()                                                                                         \
+    {                                                                                                                  \
+        .initial_angle = SERVO_DEFAULT_INITIAL_ANGLE,                                                                  \
+        .remember_position = false,                                                                                    \
+        .nvs_key = NULL,                                                                                               \
+    }
 
 // Initialize a servo on the specified GPIO pin with default settings
 // (90 deg initial angle, position memory disabled).
@@ -64,7 +65,7 @@ void servo_set_angle_smooth(float angle, int servo_gpio_pin);
 bool servo_get_state_copy(int gpio_pin, servo_smooth_state_t *out_state);
 
 // Legacy pointer accessor (prefer servo_get_state_copy() for thread-safe reads).
-servo_smooth_state_t* servo_get_state(int gpio_pin);
+servo_smooth_state_t *servo_get_state(int gpio_pin);
 
 // Set motion profile parameters for a servo.
 // max_velocity: Maximum speed in degrees/second (e.g., 180.0 for fast movement)

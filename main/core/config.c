@@ -1,9 +1,9 @@
-#include "configurator_definitions.h"
 #include "core/config.h"
+#include "configurator_definitions.h"
 #include "core/nvs_storage.h"
 #include "esp_log.h"
-#include "nvs_flash.h"
 #include "nvs.h"
+#include "nvs_flash.h"
 #include "string.h"
 
 static const char *TAG = "config";
@@ -18,8 +18,7 @@ static size_t num_registered_vars = 0;
 static nvs_handle_t config_nvs_handle;
 static bool nvs_initialized = false;
 
-void config_init(void)
-{
+void config_init(void) {
     // Ensure NVS flash is initialized
     esp_err_t err = nvs_storage_init();
     ESP_ERROR_CHECK(err);
@@ -38,8 +37,7 @@ void config_init(void)
     ESP_LOGI(TAG, "Configuration system initialized");
 }
 
-void config_register(const config_var_t *var)
-{
+void config_register(const config_var_t *var) {
     if (!var || !var->name) {
         ESP_LOGE(TAG, "Cannot register NULL variable");
         return;
@@ -62,8 +60,7 @@ void config_register(const config_var_t *var)
     ESP_LOGD(TAG, "Registered config variable: %s (type=%d, storage=%d)", var->name, var->type, var->storage);
 }
 
-void config_register_multiple(const config_var_t *vars)
-{
+void config_register_multiple(const config_var_t *vars) {
     if (!vars) {
         ESP_LOGE(TAG, "Cannot register NULL variable array");
         return;
@@ -75,9 +72,9 @@ void config_register_multiple(const config_var_t *vars)
     }
 }
 
-const config_var_t* config_get_metadata(const char *name)
-{
-    if (!name) return NULL;
+const config_var_t *config_get_metadata(const char *name) {
+    if (!name)
+        return NULL;
 
     for (size_t i = 0; i < num_registered_vars; i++) {
         if (strcmp(registered_vars[i]->name, name) == 0) {
@@ -89,8 +86,7 @@ const config_var_t* config_get_metadata(const char *name)
     return NULL;
 }
 
-int32_t config_get_int(const char *name)
-{
+int32_t config_get_int(const char *name) {
     if (!nvs_initialized) {
         ESP_LOGE(TAG, "Config system not initialized");
         return 0;
@@ -119,7 +115,7 @@ int32_t config_get_int(const char *name)
     // Persistent (NVS) path
     int32_t value;
     esp_err_t err = nvs_get_i32(config_nvs_handle, name, &value);
-    
+
     if (err == ESP_ERR_NVS_NOT_FOUND) {
         // Return default without eagerly writing to flash
         return var->default_int;
@@ -131,8 +127,7 @@ int32_t config_get_int(const char *name)
     return value;
 }
 
-bool config_set_int(const char *name, int32_t value)
-{
+bool config_set_int(const char *name, int32_t value) {
     if (!nvs_initialized) {
         ESP_LOGE(TAG, "Config system not initialized");
         return false;
@@ -150,8 +145,10 @@ bool config_set_int(const char *name, int32_t value)
     }
 
     // Clamp value to valid range
-    if (value < var->min_value) value = var->min_value;
-    if (value > var->max_value) value = var->max_value;
+    if (value < var->min_value)
+        value = var->min_value;
+    if (value > var->max_value)
+        value = var->max_value;
 
     // If mapped to a RAM global variable, update directly without touching NVS
     if (var->storage == CONFIG_STORAGE_GLOBAL_VAR) {
@@ -187,8 +184,7 @@ bool config_set_int(const char *name, int32_t value)
     return true;
 }
 
-bool config_get_str(const char *name, char *buffer, size_t buffer_size)
-{
+bool config_get_str(const char *name, char *buffer, size_t buffer_size) {
     if (!nvs_initialized) {
         ESP_LOGE(TAG, "Config system not initialized");
         return false;
@@ -224,7 +220,7 @@ bool config_get_str(const char *name, char *buffer, size_t buffer_size)
     // Persistent (NVS) path
     size_t length = buffer_size;
     esp_err_t err = nvs_get_str(config_nvs_handle, name, buffer, &length);
-    
+
     if (err == ESP_ERR_NVS_NOT_FOUND) {
         // Return default without eagerly writing to flash
         if (var->default_str) {
@@ -242,8 +238,7 @@ bool config_get_str(const char *name, char *buffer, size_t buffer_size)
     return true;
 }
 
-bool config_set_str(const char *name, const char *value)
-{
+bool config_set_str(const char *name, const char *value) {
     if (!nvs_initialized) {
         ESP_LOGE(TAG, "Config system not initialized");
         return false;
@@ -317,8 +312,7 @@ bool config_set_str(const char *name, const char *value)
     return true;
 }
 
-void config_reset(const char *name)
-{
+void config_reset(const char *name) {
     if (!nvs_initialized) {
         ESP_LOGE(TAG, "Config system not initialized");
         return;
@@ -339,8 +333,7 @@ void config_reset(const char *name)
     ESP_LOGI(TAG, "Reset '%s' to default", name);
 }
 
-void config_reset_all(void)
-{
+void config_reset_all(void) {
     if (!nvs_initialized) {
         ESP_LOGE(TAG, "Config system not initialized");
         return;

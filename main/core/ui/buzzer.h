@@ -4,10 +4,10 @@
 #include <stdbool.h>
 
 typedef enum {
-    BEEP_SHORT   = 0,   // ~120 ms
-    BEEP_MEDIUM  = 1,   // ~350 ms
-    BEEP_LONG    = 2,   // ~800 ms
-    BEEP_DOUBLE  = 3,   // two quick beeps
+    BEEP_SHORT = 0,  // ~120 ms
+    BEEP_MEDIUM = 1, // ~350 ms
+    BEEP_LONG = 2,   // ~800 ms
+    BEEP_DOUBLE = 3, // two quick beeps
 } beep_type_t;
 
 void buzzer_init(void);

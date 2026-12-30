@@ -6,8 +6,7 @@
 static const char *TAG = "nvs_storage";
 static bool s_nvs_ready = false;
 
-esp_err_t nvs_storage_init(void)
-{
+esp_err_t nvs_storage_init(void) {
     if (s_nvs_ready) {
         return ESP_OK;
     }
