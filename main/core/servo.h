@@ -59,9 +59,11 @@ void servo_set_angle(float angle, int servo_gpio_pin);
 // Set servo angle smoothly and asynchronously over time, to reduce wear on the servo.
 void servo_set_angle_smooth(float angle, int servo_gpio_pin);
 
-// Get the current state of a servo by GPIO pin.
-// Returns pointer to state structure or NULL if servo not found.
-// The returned pointer is valid only while the servo remains initialized.
+// Copy the current state of a servo by GPIO pin into *out_state (thread-safe).
+// Returns true if found, false otherwise.
+bool servo_get_state_copy(int gpio_pin, servo_smooth_state_t *out_state);
+
+// Legacy pointer accessor (prefer servo_get_state_copy() for thread-safe reads).
 servo_smooth_state_t* servo_get_state(int gpio_pin);
 
 // Set motion profile parameters for a servo.
