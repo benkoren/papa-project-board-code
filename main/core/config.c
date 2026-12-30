@@ -63,7 +63,7 @@ void config_register(const config_var_t *var)
     }
 
     registered_vars[num_registered_vars++] = var;
-    ESP_LOGI(TAG, "Registered config variable: %s (type=%d)", var->name, var->type);
+    ESP_LOGI(TAG, "Registered config variable: %s (type=%d, storage=%d)", var->name, var->type, var->storage);
 }
 
 void config_register_multiple(const config_var_t *vars)
@@ -111,6 +111,16 @@ int32_t config_get_int(const char *name)
         return 0;
     }
 
+    // If mapped to a RAM global variable, read directly
+    if (var->storage == CONFIG_STORAGE_GLOBAL_VAR) {
+        if (var->global_ptr.global_int == NULL) {
+            ESP_LOGW(TAG, "Global int pointer for '%s' is NULL, using default %ld", name, var->default_int);
+            return var->default_int;
+        }
+        return *(var->global_ptr.global_int);
+    }
+
+    // Persistent (NVS) path
     int32_t value;
     esp_err_t err = nvs_get_i32(config_nvs_handle, name, &value);
     
@@ -149,6 +159,18 @@ bool config_set_int(const char *name, int32_t value)
     if (value < var->min_value) value = var->min_value;
     if (value > var->max_value) value = var->max_value;
 
+    // If mapped to a RAM global variable, update directly without touching NVS
+    if (var->storage == CONFIG_STORAGE_GLOBAL_VAR) {
+        if (var->global_ptr.global_int == NULL) {
+            ESP_LOGE(TAG, "Global int pointer for '%s' is NULL", name);
+            return false;
+        }
+        *(var->global_ptr.global_int) = value;
+        ESP_LOGI(TAG, "Updated global '%s' = %ld", name, value);
+        return true;
+    }
+
+    // Persistent (NVS) path
     esp_err_t err = nvs_set_i32(config_nvs_handle, name, value);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Error writing '%s' to NVS: %s", name, esp_err_to_name(err));
@@ -189,6 +211,18 @@ bool config_get_str(const char *name, char *buffer, size_t buffer_size)
         return false;
     }
 
+    // RAM global string
+    if (var->storage == CONFIG_STORAGE_GLOBAL_VAR) {
+        if (var->global_ptr.global_str == NULL) {
+            ESP_LOGW(TAG, "Global str pointer for '%s' is NULL", name);
+            return false;
+        }
+        strncpy(buffer, var->global_ptr.global_str, buffer_size - 1);
+        buffer[buffer_size - 1] = '\0';
+        return true;
+    }
+
+    // Persistent (NVS) path
     size_t length = buffer_size;
     esp_err_t err = nvs_get_str(config_nvs_handle, name, buffer, &length);
     
@@ -228,6 +262,19 @@ bool config_set_str(const char *name, const char *value)
         return false;
     }
 
+    // RAM global string (caller-owned buffer of at least var->max_length bytes including NUL)
+    if (var->storage == CONFIG_STORAGE_GLOBAL_VAR) {
+        if (var->global_ptr.global_str == NULL || var->max_length == 0) {
+            ESP_LOGE(TAG, "Global str pointer or max_length invalid for '%s'", name);
+            return false;
+        }
+        strncpy(var->global_ptr.global_str, value, var->max_length - 1);
+        var->global_ptr.global_str[var->max_length - 1] = '\0';
+        ESP_LOGI(TAG, "Updated global str '%s' = %s", name, var->global_ptr.global_str);
+        return true;
+    }
+
+    // Persistent (NVS) path
     // Check length
     size_t len = strlen(value);
     if (len > var->max_length) {
