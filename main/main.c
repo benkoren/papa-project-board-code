@@ -12,10 +12,11 @@
 
 void app_main(void)
 {   
-    // Initialize WiFi. Be sure to run 'idf.py menuconfig' to set SSID/password.
-    // wifi_init(NULL);
-
     ESP_ERROR_CHECK(nvs_storage_init());
+
+#ifdef CONFIG_WIFI_ENABLE
+    wifi_init(NULL);
+#endif
 
     config_init();
 

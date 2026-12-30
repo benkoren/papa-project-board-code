@@ -10,12 +10,24 @@
 #include <string.h>
 
 
-static const char *TAG = "WIFI";
+static const char *TAG = "wifi";
 
-// menuconfig settings
-#define WIFI_SSID      CONFIG_WIFI_SSID
-#define WIFI_PASSWORD  CONFIG_WIFI_PASSWORD
-#define WIFI_MAXIMUM_RETRY  CONFIG_WIFI_MAXIMUM_RETRY
+// menuconfig settings (fall back to empty defaults when CONFIG_WIFI_ENABLE is off)
+#ifdef CONFIG_WIFI_SSID
+#define WIFI_SSID CONFIG_WIFI_SSID
+#else
+#define WIFI_SSID ""
+#endif
+#ifdef CONFIG_WIFI_PASSWORD
+#define WIFI_PASSWORD CONFIG_WIFI_PASSWORD
+#else
+#define WIFI_PASSWORD ""
+#endif
+#ifdef CONFIG_WIFI_MAXIMUM_RETRY
+#define WIFI_MAXIMUM_RETRY CONFIG_WIFI_MAXIMUM_RETRY
+#else
+#define WIFI_MAXIMUM_RETRY 5
+#endif
 
 // Event group for WiFi connection
 static EventGroupHandle_t s_wifi_event_group;
@@ -138,7 +150,7 @@ esp_err_t wifi_init(void (*connected_cb)(void))
         ESP_LOGI(TAG, "Connected to AP SSID:%s", WIFI_SSID);
         ret = ESP_OK;
     } else if (bits & WIFI_FAIL_BIT) {
-        ESP_LOGI(TAG, "Failed to connect to SSID:%s", WIFI_SSID);
+        ESP_LOGW(TAG, "Failed to connect to SSID:%s", WIFI_SSID);
         ret = ESP_FAIL;
     } else {
         ESP_LOGE(TAG, "UNEXPECTED EVENT");

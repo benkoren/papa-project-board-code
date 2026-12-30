@@ -50,6 +50,7 @@ static int selected_menu_item_index = 0;
 static int menu_scroll_offset = 0;
 
 #define UI_MENU_VISIBLE_ROWS 4  // Number of item rows available below the title line
+#define UI_MENU_TEXT_X 10       // Horizontal indent for menu item labels and values
 
 
 static const char *current_configurator_variable_name = NULL;
@@ -242,7 +243,7 @@ static void ui_manager_configurator_adjust(int32_t direction)
     }
     configurator_temporary_value = new_value;
 
-    ESP_LOGI(TAG, "Config '%s' value: %ld", current_configurator_variable_name, configurator_temporary_value);
+    ESP_LOGD(TAG, "Config '%s' value: %ld", current_configurator_variable_name, configurator_temporary_value);
 }
 
 static void ui_manager_menu_up(void)
@@ -395,12 +396,12 @@ static void ui_manager_render(void)
 
         led_display_draw_string_on_line(0, "- Configure -", 0);
         led_display_draw_string_on_line(2, name_str, 0);
-        led_display_draw_string_on_line(3, value_str, 10);
+        led_display_draw_string_on_line(3, value_str, UI_MENU_TEXT_X);
 
         if (max_val > 0) {
             char range_str[32];
             snprintf(range_str, sizeof(range_str), "(%ld-%ld)", min_val, max_val);
-            led_display_draw_string_on_line(4, range_str, 10);
+            led_display_draw_string_on_line(4, range_str, UI_MENU_TEXT_X);
         }
         
     } else if (ui_manager_is_in_menu()) {
@@ -410,9 +411,9 @@ static void ui_manager_render(void)
             int item_index = menu_scroll_offset + i;
             if (item_index >= current_menu_count) break;
             if (item_index == selected_menu_item_index) {
-                led_display_draw_char(0, ((i + 1) * 10), '>');
+                led_display_draw_char(0, ((i + 1) * LED_DISPLAY_LINE_HEIGHT), '>');
             }
-            led_display_draw_string_on_line(i + 1, current_menu->items[item_index].label, 10);
+            led_display_draw_string_on_line(i + 1, current_menu->items[item_index].label, UI_MENU_TEXT_X);
         }
     } else {
         render_status = true;

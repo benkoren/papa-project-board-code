@@ -13,6 +13,13 @@
 #define BUZZER_TASK_STACK   2048
 #define BUZZER_TASK_PRIO    8
 
+#define BEEP_SHORT_MS       120
+#define BEEP_MEDIUM_MS      350
+#define BEEP_LONG_MS        800
+#define BEEP_DOUBLE_ON_MS   80
+#define BEEP_DOUBLE_GAP_MS  70
+#define BEEP_INTER_GAP_MS   150
+
 static const char *TAG = "buzzer";
 
 
@@ -38,26 +45,26 @@ static void play_beep(beep_type_t type)
     switch (type) {
         case BEEP_SHORT:
             buzzer_on();
-            vTaskDelay(pdMS_TO_TICKS(120));
+            vTaskDelay(pdMS_TO_TICKS(BEEP_SHORT_MS));
             buzzer_off();
             break;
 
         case BEEP_MEDIUM:
             buzzer_on();
-            vTaskDelay(pdMS_TO_TICKS(350));
+            vTaskDelay(pdMS_TO_TICKS(BEEP_MEDIUM_MS));
             buzzer_off();
             break;
 
         case BEEP_LONG:
             buzzer_on();
-            vTaskDelay(pdMS_TO_TICKS(800));
+            vTaskDelay(pdMS_TO_TICKS(BEEP_LONG_MS));
             buzzer_off();
             break;
 
         case BEEP_DOUBLE:
-            buzzer_on();   vTaskDelay(pdMS_TO_TICKS(80));
-            buzzer_off();  vTaskDelay(pdMS_TO_TICKS(70));
-            buzzer_on();   vTaskDelay(pdMS_TO_TICKS(80));
+            buzzer_on();   vTaskDelay(pdMS_TO_TICKS(BEEP_DOUBLE_ON_MS));
+            buzzer_off();  vTaskDelay(pdMS_TO_TICKS(BEEP_DOUBLE_GAP_MS));
+            buzzer_on();   vTaskDelay(pdMS_TO_TICKS(BEEP_DOUBLE_ON_MS));
             buzzer_off();
             break;
 
@@ -77,11 +84,11 @@ static void buzzer_task(void *arg)
     for (;;) {
         // Blocks efficiently when queue is empty
         if (xQueueReceive(beep_queue, &req, portMAX_DELAY) == pdPASS) {
-            ESP_LOGI(TAG, "Playing beep type %d", req.type);
+            ESP_LOGD(TAG, "Playing beep type %d", req.type);
             play_beep(req.type);
 
             // Optional inter-beep silence/gap
-            vTaskDelay(pdMS_TO_TICKS(150));
+            vTaskDelay(pdMS_TO_TICKS(BEEP_INTER_GAP_MS));
         }
     }
 }

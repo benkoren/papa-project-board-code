@@ -22,7 +22,6 @@ static uint8_t *s_buffer = NULL;
 // Basic 5x7 font for simple text rendering
 #define FONT_WIDTH 5
 #define FONT_HEIGHT 7
-#define LINE_HEIGHT 10
 
 #define SH1106_WIDTH 128
 #define SH1106_HEIGHT 64
@@ -164,7 +163,7 @@ static void draw_string(uint8_t *buf, int x, int y, const char *s)
 void led_display_draw_string_on_line(int line_index, const char *s, int x)
 {
     if (!s) return;
-    draw_string(s_buffer, x, line_index * LINE_HEIGHT, s);
+    draw_string(s_buffer, x, line_index * LED_DISPLAY_LINE_HEIGHT, s);
 }
 
 void led_display_draw_char(int x, int y, char c)
