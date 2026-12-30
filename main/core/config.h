@@ -21,16 +21,24 @@ typedef enum {
     CONFIG_UNIT_HOURS,
     CONFIG_UNIT_MINUTES,
     CONFIG_UNIT_PERCENT,
+    CONFIG_UNIT_DEGREES,
     CONFIG_UNIT_TEMPERATURE_F,
     CONFIG_UNIT_COUNT
 } config_unit_t;
+
+// Display format for CONFIG_UNIT_HOURS entries in the configurator
+typedef enum {
+    CONFIG_HOURS_DISPLAY_DURATION = 0,  // Default: compact duration (e.g. "2h0m", "18d0h")
+    CONFIG_HOURS_DISPLAY_PLAIN,         // Plain integer with unit (e.g. "432 hrs")
+} config_hours_display_t;
 
 // This is the safe, idiomatic way in modern C
 static const char * const config_unit_names[] = {
     [CONFIG_UNIT_HOURS]   = "hrs",
     [CONFIG_UNIT_MINUTES] = "mins",
     [CONFIG_UNIT_PERCENT] = "%",
-    [CONFIG_UNIT_TEMPERATURE_F] = " °F",
+    [CONFIG_UNIT_DEGREES] = "deg",
+    [CONFIG_UNIT_TEMPERATURE_F] = " degF",
     // Keep this array in the same order as the enum
 };
 
@@ -52,7 +60,8 @@ typedef struct {
     int32_t min_value;          // Minimum allowed value
     int32_t max_value;          // Maximum allowed value
     int32_t step;               // Increment/decrement step
-    config_unit_t unit;         // Unit for display purposes (e.g. "hrs", "%", "°F")
+    config_unit_t unit;         // Unit for display purposes (e.g. "hrs", "%", "deg", "degF")
+    config_hours_display_t hours_display; // Optional (CONFIG_UNIT_HOURS): 0/omitted = duration ("2h0m"), CONFIG_HOURS_DISPLAY_PLAIN = plain hours
 
     // For global variable support (used when .storage == CONFIG_STORAGE_GLOBAL_VAR).
     // When .type == CONFIG_TYPE_STRING, global_str must point to a caller-owned buffer
