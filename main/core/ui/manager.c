@@ -43,6 +43,7 @@ static int menu_scroll_offset = 0;
 
 static const char *current_configurator_variable_name = NULL;
 static int32_t configurator_temporary_value = 0;
+static menu_item_handler_t pending_post_configurator_handler = NULL;
 
 
 // Adjust this value based on your button's bounce characteristics (30–80 ms typical)
@@ -180,6 +181,13 @@ void ui_manager_configurator_exit(void)
         config_set_int(current_configurator_variable_name, configurator_temporary_value);
         ESP_LOGI(TAG, "Saved config '%s': %ld", current_configurator_variable_name, configurator_temporary_value);
         current_configurator_variable_name = NULL;
+
+        // Call post-configurator handler if set
+        if (pending_post_configurator_handler != NULL) {
+            menu_item_handler_t handler = pending_post_configurator_handler;
+            pending_post_configurator_handler = NULL;
+            handler();
+        }
     }
 }
 
@@ -302,6 +310,7 @@ void ui_manager_rotary_encoder_press(void) {
         
         if (cfg) {
             if (cfg->configurator) {
+                pending_post_configurator_handler = cfg->post_configurator_handler;
                 ui_manager_configurator_enter(cfg->configurator);
             } else if (cfg->handler) {
                 cfg->handler();

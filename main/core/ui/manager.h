@@ -28,6 +28,7 @@ typedef struct menu_item_config {
     menu_item_handler_t handler;
     menu_config_t *submenu;  // Use typedef name, not struct tag
     const char *configurator;
+    menu_item_handler_t post_configurator_handler;  // Optional: called after configurator saves and exits
 } menu_item_config_t;
 
 struct menu_config_t {
