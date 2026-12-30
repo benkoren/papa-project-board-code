@@ -26,6 +26,7 @@ static const char *TAG = "ui_manager";
 
 #define DISPLAY_TASK_PRIORITY 5
 #define DISPLAY_UPDATE_RATE_MS 100
+#define UI_DISPLAY_TASK_STACK_SIZE 8192
 
 #define MS_IN_HOUR (3600ULL * 1000ULL)
 
@@ -458,5 +459,5 @@ void ui_manager_init()
 
     xTaskCreate(ui_manager_rotary_encoder_task, "ui_manager_rotary_encoder_task", 2048, NULL, INPUT_TASK_PRIORITY, NULL);
 
-    xTaskCreate(ui_manager_display_task, "ui_manager_display_task", 2048, NULL, DISPLAY_TASK_PRIORITY, NULL);
+    xTaskCreate(ui_manager_display_task, "ui_manager_display_task", UI_DISPLAY_TASK_STACK_SIZE, NULL, DISPLAY_TASK_PRIORITY, NULL);
 }
