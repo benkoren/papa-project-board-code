@@ -1,19 +1,28 @@
 menu "WiFi Configuration"
 
+    config WIFI_ENABLE
+        bool "Enable WiFi at startup"
+        default n
+        help
+            Enable WiFi station initialization in app_main().
+
     config WIFI_SSID
         string "WiFi SSID"
+        depends on WIFI_ENABLE
         default "myssid"
         help
             SSID (network name) for the device to connect to.
 
     config WIFI_PASSWORD
         string "WiFi Password"
+        depends on WIFI_ENABLE
         default "mypassword"
         help
             WiFi password (WPA or WPA2) for the device to use.
 
     config WIFI_MAXIMUM_RETRY
         int "Maximum retry"
+        depends on WIFI_ENABLE
         default 5
         help
             Set the maximum number of retry attempts to connect to the WiFi network.

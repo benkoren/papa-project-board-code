@@ -13,7 +13,7 @@ Merge PRs in numerical order (1 through 9). Each branch is stacked on the previo
 | 3 | Servo channel allocation and error handling | `housekeeping/3-servo-channels-errors` | In review (earlier in stack) |
 | 4 | Configuration saving, NVS, and flash wear | `housekeeping/4-config-nvs-flash` | In review (earlier in stack) |
 | 5 | Concurrency, task settings, and error checks | `housekeeping/5-concurrency-tasks` | In review (earlier in stack) |
-| 6 | Dead code, header hygiene, and small bug fixes | `housekeeping/6-dead-code-headers` | In review (this PR) |
-| 7 | Logging levels, named constants, and Wi-Fi Kconfig | `housekeeping/7-logging-constants` | Planned |
+| 6 | Dead code, header hygiene, and small bug fixes | `housekeeping/6-dead-code-headers` | In review (earlier in stack) |
+| 7 | Logging levels, named constants, and Wi-Fi Kconfig | `housekeeping/7-logging-constants` | In review (this PR) |
 | 8 | Code formatting (.clang-format) | `housekeeping/8-formatting` | Planned |
 | 9 | CI workflow, runner setup guide, and host unit tests | `housekeeping/9-ci-and-tests` | Planned |

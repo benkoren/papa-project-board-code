@@ -14,9 +14,13 @@
 
 static const char *TAG = "servo";
 
-// Servo pulse parameters (microseconds)
-#define SERVO_MIN_PULSE_US 500
-#define SERVO_MAX_PULSE_US 2500
+// Servo angle and pulse parameters
+#define SERVO_MIN_ANGLE_DEG      0.0f
+#define SERVO_MAX_ANGLE_DEG      180.0f
+#define SERVO_SNAP_THRESHOLD_DEG 0.5f
+#define SERVO_DECEL_MARGIN_DEG   2.0f
+#define SERVO_MIN_PULSE_US       500
+#define SERVO_MAX_PULSE_US       2500
 
 // PWM parameters
 #define SERVO_PWM_FREQ_HZ 50
@@ -85,7 +89,7 @@ static inline float fabs_inline(float x)
 // Convert clamped [0..180] angle to integer tenths of a degree for exact NVS storage/comparison
 static inline int32_t angle_to_tenths(float angle)
 {
-    float clamped = constrain(angle, 0.0f, 180.0f);
+    float clamped = constrain(angle, SERVO_MIN_ANGLE_DEG, SERVO_MAX_ANGLE_DEG);
     return (int32_t)(clamped * 10.0f + 0.5f);
 }
 
@@ -200,10 +204,10 @@ static bool servo_nvs_key_in_use(const char *key)
 // Low-level LEDC PWM update without touching smooth state or NVS persistence
 static void servo_apply_pwm(float angle, ledc_channel_t ch)
 {
-    angle = constrain(angle, 0.0f, 180.0f);
+    angle = constrain(angle, SERVO_MIN_ANGLE_DEG, SERVO_MAX_ANGLE_DEG);
 
     // Map angle -> pulse width
-    const float fraction = angle / 180.0f;
+    const float fraction = angle / SERVO_MAX_ANGLE_DEG;
     const int pulse_us = (int)((1.0f - fraction) * SERVO_MIN_PULSE_US + fraction * SERVO_MAX_PULSE_US);
 
     const int period_us = 1000000 / SERVO_PWM_FREQ_HZ; // e.g., 20000us
@@ -258,7 +262,7 @@ void servo_set_angle(float angle, int servo_gpio_pin)
         return;
     }
 
-    angle = constrain(angle, 0.0f, 180.0f);
+    angle = constrain(angle, SERVO_MIN_ANGLE_DEG, SERVO_MAX_ANGLE_DEG);
 
     xSemaphoreTake(smooth_state_lock, portMAX_DELAY);
     int index = find_servo_index(servo_gpio_pin);
@@ -301,7 +305,7 @@ static void servo_smooth_task(void *arg)
             float error = state->target_angle - state->current_angle;
             
             // If we're very close to target, snap to it and stop
-            if (fabs_inline(error) < 0.5f) {
+            if (fabs_inline(error) < SERVO_SNAP_THRESHOLD_DEG) {
                 if (state->current_angle != state->target_angle) {
                     state->current_angle = state->target_angle;
                     servo_apply_pwm(state->current_angle, mem->channel);
@@ -334,7 +338,7 @@ static void servo_smooth_task(void *arg)
             float stopping_distance = (state->velocity * state->velocity) / (2.0f * state->deceleration);
             
             // Add a small margin to ensure smooth deceleration
-            const float margin = 2.0f;  // degrees
+            const float margin = SERVO_DECEL_MARGIN_DEG;
             
             if (fabs_inline(error) > stopping_distance + margin) {
                 // Accelerate toward target
@@ -358,7 +362,7 @@ static void servo_smooth_task(void *arg)
             state->current_angle += state->velocity * dt;
             
             // Clamp to valid servo range
-            state->current_angle = constrain(state->current_angle, 0.0f, 180.0f);
+            state->current_angle = constrain(state->current_angle, SERVO_MIN_ANGLE_DEG, SERVO_MAX_ANGLE_DEG);
             
             // Set the angle (we still hold the lock, which is okay for quick PWM update)
             servo_apply_pwm(state->current_angle, mem->channel);
@@ -394,7 +398,7 @@ void servo_set_angle_smooth(float angle, int servo_gpio_pin)
     }
     
     // Clamp angle to valid range
-    angle = constrain(angle, 0.0f, 180.0f);
+    angle = constrain(angle, SERVO_MIN_ANGLE_DEG, SERVO_MAX_ANGLE_DEG);
     
     xSemaphoreTake(smooth_state_lock, portMAX_DELAY);
     
@@ -442,7 +446,7 @@ void servo_init_with_config(int servo_gpio_pin, const servo_config_t *config)
         cfg = *config;
     }
 
-    float initial_angle = constrain(cfg.initial_angle, 0.0f, 180.0f);
+    float initial_angle = constrain(cfg.initial_angle, SERVO_MIN_ANGLE_DEG, SERVO_MAX_ANGLE_DEG);
     servo_memory_state_t mem_init = {0};
     mem_init.remember_position = cfg.remember_position;
 

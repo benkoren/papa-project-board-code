@@ -31,12 +31,12 @@ void ui_input_sw_3_press(void)
 
 void ui_input_rotenc_press(void)
 {
-    ESP_LOGI(TAG, "Rotary encoder button was pressed; handler was called");
+    ESP_LOGD(TAG, "Rotary encoder button pressed");
     ui_manager_rotary_encoder_press();
 }
 
 void ui_input_rotenc_rotate(int diff)
 {
-    ESP_LOGI(TAG, "Rotary encoder was rotated by %d steps", diff);
+    ESP_LOGD(TAG, "Rotary encoder rotated by %d steps", diff);
     ui_manager_rotary_encoder_rotate(diff);
 }

@@ -5,6 +5,8 @@
 #include "esp_err.h"
 #include <stdint.h>
 
+#define LED_DISPLAY_LINE_HEIGHT 10
+
 // Drawing primitives used by the higher-level display manager
 void led_display_draw_string_on_line(int line_index, const char *s, int x);
 void led_display_draw_char(int x, int y, char c);

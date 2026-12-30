@@ -59,7 +59,7 @@ void config_register(const config_var_t *var)
     }
 
     registered_vars[num_registered_vars++] = var;
-    ESP_LOGI(TAG, "Registered config variable: %s (type=%d, storage=%d)", var->name, var->type, var->storage);
+    ESP_LOGD(TAG, "Registered config variable: %s (type=%d, storage=%d)", var->name, var->type, var->storage);
 }
 
 void config_register_multiple(const config_var_t *vars)
