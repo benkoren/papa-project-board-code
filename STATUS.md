@@ -23,3 +23,4 @@ Merge PRs in numerical order (1 through 9). Each branch is stacked on the previo
 - Updated `docs/ci-runner-setup.md` for Forgejo Runner 13 with declarative `server.connections`, Docker-in-Docker, and Synology bind-mount troubleshooting.
 - Switched the CI workflow to a node-free Git checkout and documented the required ownership of the runner data folder.
 - Fixed the host unit tests to match the actual duration and configuration APIs.
+- Limited CI push builds to `main`; pull requests still trigger builds on other branches.

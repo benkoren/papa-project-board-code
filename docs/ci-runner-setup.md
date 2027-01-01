@@ -1,6 +1,6 @@
 # Forgejo Actions CI Runner Setup (Synology NAS)
 
-This guide explains how to run a `forgejo-runner` on a Synology NAS using **Container Manager** (Docker Compose) so the workflow in `.forgejo/workflows/build.yml` automatically builds the `esp32c6` firmware with `espressif/idf:v5.5.2` and runs host unit tests on every push and pull request.
+This guide explains how to run a `forgejo-runner` on a Synology NAS using **Container Manager** (Docker Compose) so the workflow in `.forgejo/workflows/build.yml` automatically builds the `esp32c6` firmware with `espressif/idf:v5.5.2` and runs host unit tests on every push to `main` and on every pull request.
 
 All hostnames, IPs, UUIDs, and tokens below are placeholders—replace them with your own values.
 
@@ -128,7 +128,7 @@ Press Ctrl+C to stop following the logs; the containers keep running. You can al
    ```bash
    sudo docker compose -f /volume1/docker/forgejo-runner/docker-compose.yml ps
    ```
-3. Push a commit or open/re-open a pull request on this repository.
+3. Push a commit to `main` or open/update a pull request on this repository.
 4. Open the repository's **Actions** tab and watch **Build and Host Tests**:
    - The first run will take a few minutes while Docker pulls `espressif/idf:v5.5.2`.
    - Subsequent runs reuse the cached image and should finish quickly.
