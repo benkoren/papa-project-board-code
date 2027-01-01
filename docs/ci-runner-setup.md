@@ -38,6 +38,12 @@ mkdir -p /volume1/docker/forgejo-runner/data /volume1/docker/forgejo-runner/dind
 cd /volume1/docker/forgejo-runner
 ```
 
+The runner image runs as user and group `1000:1000`. Give that user ownership of the runner's data folder, as in the upstream Forgejo Runner example:
+
+```bash
+sudo chown -R 1000:1000 /volume1/docker/forgejo-runner/data
+```
+
 Create `/volume1/docker/forgejo-runner/config.yml`:
 
 ```yaml
@@ -144,4 +150,9 @@ sudo docker compose -f /volume1/docker/forgejo-runner/docker-compose.yml up -d -
   mkdir -p /volume1/docker/forgejo-runner/data /volume1/docker/forgejo-runner/dind-storage
   cd /volume1/docker/forgejo-runner
   sudo docker compose up -d && sudo docker logs -f forgejo-runner
+  ```
+- **`cannot mkdir /data/.cache/act/...: Permission denied` ("Permission denied" under `/data/.cache/act`):** The runner runs as UID `1000` and cannot write to its data folder, typically because that folder was created by root. Fix the ownership, restart the runner, and rerun the failed workflow:
+  ```bash
+  sudo chown -R 1000:1000 /volume1/docker/forgejo-runner/data
+  sudo docker restart forgejo-runner
   ```
