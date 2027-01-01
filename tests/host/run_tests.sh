@@ -12,6 +12,7 @@ BIN="/tmp/project_board_host_tests"
   "$ROOT/tests/host/stubs/fake_nvs.c" \
   "$ROOT/main/core/util.c" \
   "$ROOT/main/core/config.c" \
+  "$ROOT/main/core/nvs_storage.c" \
   -o "$BIN"
 
 "$BIN"

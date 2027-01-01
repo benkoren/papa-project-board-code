@@ -118,4 +118,4 @@ pkill -f openocd || true
   ```bash
   sh tests/host/run_tests.sh
   ```
-- **Forgejo Actions CI:** `.forgejo/workflows/build.yml` runs the host unit tests and builds the `esp32c6` firmware in `espressif/idf:v5.5.2` on every push and pull request. See `docs/ci-runner-setup.md` for setting up a `forgejo-runner` on a Synology NAS.
+- **Forgejo Actions CI:** `.forgejo/workflows/build.yml` runs the host unit tests and builds the `esp32c6` firmware in `espressif/idf:v5.5.2` on every push to `main` and on every pull request. See `docs/ci-runner-setup.md` for setting up a `forgejo-runner` on a Synology NAS.
