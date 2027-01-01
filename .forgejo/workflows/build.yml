@@ -12,10 +12,47 @@ jobs:
       image: espressif/idf:v5.5.2
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        shell: bash
+        env:
+          CI_SERVER_URL: ${{ github.server_url }}
+          CI_REPOSITORY: ${{ github.repository }}
+          CI_COMMIT: ${{ github.sha }}
+          CI_REF: ${{ github.ref }}
+          CI_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          workspace="${GITHUB_WORKSPACE:-$PWD}"
+          mkdir -p "$workspace"
+          cd "$workspace"
+          git config --global --add safe.directory "$workspace"
+          git init -q
+          git remote add origin "${CI_SERVER_URL%/}/$CI_REPOSITORY.git"
+
+          auth=$(printf 'x-access-token:%s' "$CI_TOKEN" | base64 -w 0)
+          export GIT_TERMINAL_PROMPT=0
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.${CI_SERVER_URL%/}/.extraheader"
+          export GIT_CONFIG_VALUE_0="Authorization: Basic $auth"
+
+          if ! git fetch -q --depth=1 origin "$CI_COMMIT"; then
+            echo "Direct commit fetch failed; fetching the triggering ref."
+            git fetch -q --depth=1 origin "$CI_REF"
+          fi
+          git checkout -q --detach FETCH_HEAD
+          actual=$(git rev-parse HEAD)
+          if [ "$actual" != "$CI_COMMIT" ]; then
+            echo "Checked-out commit does not match the expected commit." >&2
+            exit 1
+          fi
+          unset CI_TOKEN auth GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          echo "Checked out $actual"
 
       - name: Run host unit tests
         run: |
+          if ! command -v gcc >/dev/null 2>&1 || ! command -v make >/dev/null 2>&1; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential
+          fi
           sh tests/host/run_tests.sh
 
       - name: Build firmware for esp32c6
