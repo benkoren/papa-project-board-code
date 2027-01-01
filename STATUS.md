@@ -17,3 +17,7 @@ Merge PRs in numerical order (1 through 9). Each branch is stacked on the previo
 | 7 | Logging levels, named constants, and Wi-Fi Kconfig | `housekeeping/7-logging-constants` | In review (earlier in stack) |
 | 8 | Code formatting (.clang-format) | `housekeeping/8-formatting` | In review (earlier in stack) |
 | 9 | CI workflow, runner setup guide, and host unit tests | `housekeeping/9-ci-and-tests` | In review (this PR) |
+
+## CI Runner Documentation
+
+- Updated `docs/ci-runner-setup.md` for Forgejo Runner 13 with declarative `server.connections`, Docker-in-Docker, and Synology bind-mount troubleshooting.

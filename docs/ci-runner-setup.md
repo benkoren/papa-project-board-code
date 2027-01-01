@@ -2,7 +2,7 @@
 
 This guide explains how to run a `forgejo-runner` on a Synology NAS using **Container Manager** (Docker Compose) so the workflow in `.forgejo/workflows/build.yml` automatically builds the `esp32c6` firmware with `espressif/idf:v5.5.2` and runs host unit tests on every push and pull request.
 
-All hostnames, IPs, and tokens below are placeholders—replace them with your own LAN values.
+All hostnames, IPs, UUIDs, and tokens below are placeholders—replace them with your own values.
 
 ---
 
@@ -18,40 +18,36 @@ All hostnames, IPs, and tokens below are placeholders—replace them with your o
 
 ---
 
-## 2. Create a Runner Registration Token
+## 2. Create a Runner in Forgejo
 
-You can register a runner at the instance level (available to all repos) or for a single repository:
+Create a runner at the instance level (available to all repos) or for a single repository:
 
-- **Instance-wide:** Forgejo UI -> **Site Administration** -> **Actions** -> **Runners** -> **Create new runner** -> copy the token.
-- **Single repository:** Repository -> **Settings** -> **Actions** -> **Runners** -> **Create new runner** -> copy the token.
+- **Instance-wide:** Forgejo UI -> **Site Administration** -> **Actions** -> **Runners** -> **Create new runner**.
+- **Single repository:** Repository -> **Settings** -> **Actions** -> **Runners** -> **Create new runner**.
 
-Keep this value handy as `<REGISTRATION_TOKEN>`.
-
----
-
-## 3. Choose How Job Containers Run (Docker Socket vs DinD)
-
-The workflow uses `container: image: espressif/idf:v5.5.2`, so `forgejo-runner` must be able to start Docker containers. There are two common ways to do this on Synology:
-
-| Approach | How it works | Pros | Cons / Trade-offs |
-| --- | --- | --- | --- |
-| **Option A: Host Docker socket** (recommended for a private LAN NAS) | Mount `/var/run/docker.sock` into `forgejo-runner`. | Simpler setup; reuses the NAS's Docker image cache (fast builds after the first ~3 GB `espressif/idf:v5.5.2` pull); no nested storage driver overhead. | A container with access to `/var/run/docker.sock` effectively has root-equivalent control over Docker on the NAS. Acceptable for a private, trusted LAN-only repo; avoid for untrusted PRs. |
-| **Option B: Docker-in-Docker (`docker:dind`)** | Run a dedicated `docker:dind` sidecar container and point `forgejo-runner` at it via `DOCKER_HOST`. | Isolates CI job containers from the NAS's other containers and volumes. | Requires `privileged: true` on the `dind` container, uses extra RAM/disk, and keeps its own separate image cache. |
+Name the runner and create it. Forgejo displays the runner's **UUID** and **token**. The token is shown **only once**, so copy both values and put them directly into `config.yml` in the next step, replacing `<UUID>` and `<TOKEN>`. If you lose the token, reset the runner in the Forgejo UI to get a new one.
 
 ---
 
-## 4. Prepare the Runner Folder on Synology
+## 3. Prepare the Runner Folder and Configuration on Synology
 
-SSH into your Synology NAS (or use File Station) and create a persistent folder for the runner configuration:
+SSH into your Synology NAS and create both persistent folders before starting the containers. Synology does not automatically create missing bind-mount folders:
 
 ```bash
-mkdir -p /volume1/docker/forgejo-runner/data
+mkdir -p /volume1/docker/forgejo-runner/data /volume1/docker/forgejo-runner/dind-storage
 cd /volume1/docker/forgejo-runner
 ```
 
-Create `config.yml` in `/volume1/docker/forgejo-runner/` so the runner advertises the `docker` label used by `.forgejo/workflows/build.yml`:
+Create `/volume1/docker/forgejo-runner/config.yml`:
 
 ```yaml
+server:
+  connections:
+    synology:
+      url: http://<FORGEJO_IP>:3000/
+      uuid: <UUID>
+      token: <TOKEN>
+
 log:
   level: info
 
@@ -68,51 +64,19 @@ container:
   valid_volumes: []
 ```
 
-> **Note:** Even though the default label image is `node:20-bookworm`, the workflow overrides it with `container: image: espressif/idf:v5.5.2`.
+Replace `<FORGEJO_IP>`, `<UUID>`, and `<TOKEN>` with your Forgejo server's address and the values from **Create new runner**. The runner reads this connection at startup; no separate registration command is needed.
+
+The `docker` label is the one used by `.forgejo/workflows/build.yml`. Even though the default label image is `node:20-bookworm`, the workflow overrides it with `container: image: espressif/idf:v5.5.2`.
+
+> **The token is a secret.** Keep `config.yml` readable only by root/administrators, checking both file permissions and Synology **File Station -> Properties -> Permission**. Never commit this file to a repository. The runner container runs as UID `1000` and needs to read the mounted file; if you restrict the file permissions, make sure the container user can still read it without making the file available to other users. If the token leaks, reset the runner from the Forgejo UI on the **Runners** page, update `config.yml` with the new credentials, and recreate the runner container.
 
 ---
 
-## 5. Option A: Docker Compose with Host Docker Socket (Simpler)
+## 4. Docker Compose with Docker-in-Docker (`dind`)
+
+The runner uses Docker-in-Docker to isolate CI job containers from the NAS's other containers and volumes.
 
 Create `/volume1/docker/forgejo-runner/docker-compose.yml`:
-
-```yaml
-services:
-  forgejo-runner:
-    image: code.forgejo.org/forgejo/runner:6
-    container_name: forgejo-runner
-    restart: unless-stopped
-    volumes:
-      - /volume1/docker/forgejo-runner/data:/data
-      - /volume1/docker/forgejo-runner/config.yml:/config.yml:ro
-      - /var/run/docker.sock:/var/run/docker.sock
-    command: ["forgejo-runner", "daemon", "--config", "/config.yml"]
-```
-
-Register the runner once before starting the daemon (replace placeholders):
-
-```bash
-docker run --rm \
-  -v /volume1/docker/forgejo-runner/data:/data \
-  code.forgejo.org/forgejo/runner:6 \
-  forgejo-runner register --no-interactive \
-  --instance "http://<FORGEJO_IP>:3000" \
-  --token "<REGISTRATION_TOKEN>" \
-  --name "<RUNNER_NAME>" \
-  --labels "docker:docker://node:20-bookworm"
-```
-
-Then start the stack via **Container Manager -> Project -> Create** (pointing at `/volume1/docker/forgejo-runner`) or from SSH:
-
-```bash
-docker compose -f /volume1/docker/forgejo-runner/docker-compose.yml up -d
-```
-
----
-
-## 6. Option B: Docker Compose with Docker-in-Docker (`dind`)
-
-If you prefer isolating CI containers from the NAS's main Docker daemon, use this `docker-compose.yml` instead:
 
 ```yaml
 services:
@@ -127,7 +91,7 @@ services:
       - /volume1/docker/forgejo-runner/dind-storage:/var/lib/docker
 
   forgejo-runner:
-    image: code.forgejo.org/forgejo/runner:6
+    image: code.forgejo.org/forgejo/runner:13
     container_name: forgejo-runner
     restart: unless-stopped
     depends_on:
@@ -140,15 +104,44 @@ services:
     command: ["forgejo-runner", "daemon", "--config", "/config.yml"]
 ```
 
-Register the runner using the same `docker run --rm ... forgejo-runner register` command from Section 5, then start both services with `docker compose up -d` (or Container Manager).
-
 ---
 
-## 7. Verify the Runner and First Workflow Run
+## 5. Start and Verify the Runner
+
+Start both services and follow the runner logs:
+
+```bash
+cd /volume1/docker/forgejo-runner
+sudo docker compose up -d && sudo docker logs -f forgejo-runner
+```
+
+Press Ctrl+C to stop following the logs; the containers keep running. You can also start the stack through **Container Manager -> Project -> Create**, pointing at `/volume1/docker/forgejo-runner`.
 
 1. In Forgejo -> **Settings -> Actions -> Runners** (or Site Administration -> Actions -> Runners), confirm your runner appears as **Idle** (green).
-2. Push a commit or open/re-open a pull request on this repository.
-3. Open the repository's **Actions** tab and watch **Build and Host Tests**:
+2. Check the status of both containers:
+   ```bash
+   sudo docker compose -f /volume1/docker/forgejo-runner/docker-compose.yml ps
+   ```
+3. Push a commit or open/re-open a pull request on this repository.
+4. Open the repository's **Actions** tab and watch **Build and Host Tests**:
    - The first run will take a few minutes while Docker pulls `espressif/idf:v5.5.2`.
    - Subsequent runs reuse the cached image and should finish quickly.
    - Confirm both **Run host unit tests** and **Build firmware for esp32c6** pass.
+
+After editing `config.yml`, apply the changes by recreating the runner container:
+
+```bash
+sudo docker compose -f /volume1/docker/forgejo-runner/docker-compose.yml up -d --force-recreate forgejo-runner
+```
+
+---
+
+## 6. Troubleshooting
+
+- **"runner registration token not found":** You're using the deprecated `register` flow or an old runner image. Use `code.forgejo.org/forgejo/runner:13`, create the runner with **Create new runner** in the Forgejo UI, and put its UUID and token in `server.connections` in `config.yml`.
+- **"Bind mount failed: '/volume1/docker/forgejo-runner/dind-storage' does not exist":** Synology doesn't auto-create bind-mount folders. Create both folders, then start the stack again:
+  ```bash
+  mkdir -p /volume1/docker/forgejo-runner/data /volume1/docker/forgejo-runner/dind-storage
+  cd /volume1/docker/forgejo-runner
+  sudo docker compose up -d && sudo docker logs -f forgejo-runner
+  ```
